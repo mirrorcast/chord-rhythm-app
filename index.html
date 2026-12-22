@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>코드 운지 학습</title>
-<meta name="claude:search" content="피아노와 베이스기타의 코드 운지와 박자를 배우는 웹 앱. 코드를 고르면 건반 손가락 번호, 베이스 지판, 오선 악보가 표시되고, 컴퓨터 키보드나 화면 건반, 마이크로 친 음이 악보에 초록·빨강으로 겹쳐 보인다. 코드 퀴즈와 리듬을 듣고 맞는 악보를 고르는 리듬 퀴즈(정답 딩동댕, 오답 부저), 메트로놈, 리듬 따라 치기 채점이 있고 한국어와 영어를 지원한다.">
+<meta name="claude:search" content="피아노와 베이스기타의 코드 운지와 박자를 배우는 웹 앱. 코드를 고르면 건반 손가락 번호, 베이스 지판, 오선 악보가 표시되고, 컴퓨터 키보드나 화면 건반, 마이크로 들은 실제 피아노 화음이 악보에 초록·빨강으로 겹쳐 보인다. 오답 이유를 설명하는 코드·리듬 퀴즈, 메트로놈, 리듬 따라 치기 채점, 화면 꺼짐 방지가 있고 한국어와 영어를 지원한다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&family=Noto+Music&display=swap" rel="stylesheet">
 <style>
@@ -367,6 +367,8 @@ const KMAP={KeyQ:[0,'Q'],Digit2:[1,'2'],KeyW:[2,'W'],Digit3:[3,'3'],KeyE:[4,'E']
  KeyO:[14,'O'],Digit0:[15,'0'],KeyP:[16,'P'],BracketLeft:[17,'['],Equal:[18,'='],BracketRight:[19,']']};
 const KLABEL=[]; Object.values(KMAP).forEach(([o,l])=>KLABEL[o]=l);
 const KSPAN=19;
+// 데스크톱(마우스·트랙패드)에서만 건반에 키보드 글자와 안내를 보여 준다
+const DESKTOP=matchMedia('(hover: hover) and (pointer: fine)').matches;
 let kb={lo:60, shift:0, held:new Map()}; // held: code → midi
 const kbBase=()=> (st.inst==='piano'?kb.lo:36)+kb.shift*12;
 function drawPiano(marks, color){
@@ -385,11 +387,11 @@ function drawPiano(marks, color){
  let s=`<svg id="kb" viewBox="-1 -1 ${width+2} ${H+2}" role="img" aria-label="피아노 건반">`;
  for(const m of whites){
   s+=`<rect data-m="${m}" x="${x[m]}" y="0" width="${W}" height="${H}" rx="4" fill="${held.has(m)?'#ffd166':fing[m]?'#ffe9ec':'#fbf8f1'}" stroke="#141217"/>`;
-  if(m>=base&&m<=base+KSPAN) s+=`<text x="${x[m]+W/2}" y="${H-25}" text-anchor="middle" font-size="12" font-weight="700" fill="#8a8590" pointer-events="none">${KLABEL[m-base]}</text>`;
+  if(DESKTOP&&m>=base&&m<=base+KSPAN) s+=`<text x="${x[m]+W/2}" y="${H-25}" text-anchor="middle" font-size="12" font-weight="700" fill="#8a8590" pointer-events="none">${KLABEL[m-base]}</text>`;
   if(m%12===0) s+=`<text x="${x[m]+W/2}" y="${H-10}" text-anchor="middle" font-size="12" fill="#8a8590" pointer-events="none">${nameOct(m)}</text>`;
  }
  for(let m=lo;m<=hi;m++) if(isBlack(m)){ s+=`<rect data-m="${m}" x="${x[m]}" y="0" width="${BW}" height="${BH}" rx="3" fill="${held.has(m)?'#ffd166':'#1b1a20'}"/>`;
-  if(m>=base&&m<=base+KSPAN) s+=`<text x="${x[m]+BW/2}" y="16" text-anchor="middle" font-size="12" font-weight="700" fill="${held.has(m)?'#141217':'#bdb8c4'}" pointer-events="none">${KLABEL[m-base]}</text>`; }
+  if(DESKTOP&&m>=base&&m<=base+KSPAN) s+=`<text x="${x[m]+BW/2}" y="16" text-anchor="middle" font-size="12" font-weight="700" fill="${held.has(m)?'#141217':'#bdb8c4'}" pointer-events="none">${KLABEL[m-base]}</text>`; }
  for(const k of marks){
   const b=isBlack(k.midi), cx=x[k.midi]+(b?BW:W)/2, cy=b?BH-20:H-54, r=b?13:15;
   s+=`<g pointer-events="none"><circle cx="${cx}" cy="${cy}" r="${r}" fill="${color}"/>`+
@@ -942,7 +944,7 @@ addEventListener('keydown',e=>{ if(st.mode==='rhythm'&&(e.code==='Space'||e.key=
 
 function kbHintText(){
  const b=kbBase();
- $('kbHint').textContent= st.mode==='rhythm'||(st.mode==='quiz'&&st.qtype==='rhythm') ? '' :
+ $('kbHint').textContent= !DESKTOP||st.mode==='rhythm'||(st.mode==='quiz'&&st.qtype==='rhythm') ? '' :
   tr(`컴퓨터 키보드: Q W E R T Y U I O P [ ] 가 흰 건반(${nameOct(b)}~${nameOct(b+KSPAN)}), 숫자 2 3 5 6 7 9 0 = 이 검은 건반이에요. ← → 키로 옥타브를 바꿔요.`,`Computer keyboard: Q W E R T Y U I O P [ ] are white keys (${nameOct(b)} to ${nameOct(b+KSPAN)}); 2 3 5 6 7 9 0 = are black keys. Use ← → to change octave.`);
 }
 function checkChord(){
@@ -980,20 +982,28 @@ addEventListener('blur',()=>{ kb.held.clear(); });
 
 async function startMic(){
  const a=audio(); if(!a) return;
- if(!navigator.mediaDevices?.getUserMedia){ micFail(); return; }
+ if(!window.isSecureContext||!navigator.mediaDevices?.getUserMedia){ micFail('insecure'); return; }
  try{
   mic.stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
- }catch(e){ micFail(); return; }
- const src=a.createMediaStreamSource(mic.stream); mic.an=a.createAnalyser(); mic.an.fftSize=16384; mic.an.smoothingTimeConstant=0.2;
- src.connect(mic.an); mic.buf=new Float32Array(mic.an.frequencyBinCount); mic.on=true; mic.hist=[];
+ }catch(e){ micFail(e&&e.name); return; }
+ try{ await a.resume(); }catch(e){}
+ const src=a.createMediaStreamSource(mic.stream); mic.an=a.createAnalyser(); mic.an.fftSize=16384; mic.an.smoothingTimeConstant=0;
+ src.connect(mic.an); mic.buf=new Float32Array(mic.an.frequencyBinCount); mic.lin=new Float32Array(mic.an.frequencyBinCount);
+ mic.on=true; mic.failed=false; mic.noise=null; mic.prevE=0; mic.peakE=0; mic.attack=0; mic.votes={}; mic.cur=new Set(); mic.run={};
  $('micBtn').setAttribute('aria-pressed','true'); $('micBtn').textContent=tr('마이크 끄기','Stop mic');
- $('micMsg').textContent=tr('듣는 중… 코드를 치고 잠깐 누르고 있어 주세요.','Listening… play a chord and hold it.');
- mic.timer=setInterval(listen,90);
+ $('micMsg').textContent=tr('듣는 중… 조용한 상태에서 1초쯤 기다렸다가 코드를 한 번에 쳐 주세요.','Listening… wait a second in silence, then strike the chord together.');
+ mic.timer=setInterval(listen,50);
 }
-function micFail(){
+function micFail(kind){
  mic.failed=true;
- $('micMsg').textContent=tr('이 화면에서는 마이크를 쓸 수 없어요. claude.ai 미리보기는 보안상 마이크를 막아요. 앱을 별도 주소(https)에서 열면 아이패드 사파리에서도 쓸 수 있어요.',
-  'The mic is not available here: the claude.ai preview blocks it. Open the app from its own https address (also works in iPad Safari).');
+ const inClaude=/claude\.ai$/.test(location.hostname)||location.protocol==='file:'||window.top!==window.self;
+ $('micMsg').textContent = inClaude
+  ? tr('이 화면에서는 마이크를 쓸 수 없어요. claude.ai 미리보기는 보안상 마이크를 막아요. https://mirrorcast.github.io/chord-rhythm-app/ 에서 열어 주세요.','The claude.ai preview blocks the mic. Open https://mirrorcast.github.io/chord-rhythm-app/ instead.')
+  : kind==='NotAllowedError'||kind==='SecurityError'
+  ? tr('마이크 권한이 거부됐어요. 아이패드 설정 앱 → Chrome(또는 Safari) → 마이크를 켜고, 브라우저 주소창 옆의 사이트 설정에서도 마이크를 허용한 뒤 페이지를 새로 고쳐 주세요.','Mic permission was denied. In the iPad Settings app, open Chrome (or Safari) and turn on Microphone, allow the mic for this site in the browser, then reload.')
+  : kind==='NotFoundError'
+  ? tr('마이크를 찾지 못했어요. 다른 앱이 마이크를 쓰고 있지 않은지 확인해 주세요.','No microphone found. Check that no other app is using it.')
+  : tr(`마이크를 켜지 못했어요 (${kind||'알 수 없는 오류'}). 페이지를 새로 고친 뒤 다시 눌러 주세요.`,`Could not start the mic (${kind||'unknown error'}). Reload the page and try again.`);
 }
 function stopMic(){
  mic.on=false; clearInterval(mic.timer); mic.stream?.getTracks().forEach(t=>t.stop()); mic.stream=null;
@@ -1001,39 +1011,86 @@ function stopMic(){
  $('micBtn').setAttribute('aria-pressed','false'); $('micBtn').textContent=tr('마이크로 듣기','Listen with mic'); $('micLvl').style.width='0';
  redrawKeys();
 }
-function detect(){
- const a=ac, d=mic.buf, sr=a.sampleRate, n=mic.an.fftSize; mic.an.getFloatFrequencyData(d);
- const hz2bin=f=>Math.round(f*n/sr), lo=hz2bin(60), hi=hz2bin(2200);
- let mx=-200; for(let i=lo;i<hi;i++) if(d[i]>mx) mx=d[i];
- $('micLvl').style.width=Math.max(0,Math.min(100,(mx+90)*1.6))+'%';
- if(mx<-62) return [];
- const peaks=[];
- for(let i=lo+1;i<hi-1;i++){
-  const v=d[i]; if(v<mx-28||v<-72||v<d[i-1]||v<d[i+1]) continue;
-  const p=(d[i-1]-d[i+1])/(2*(d[i-1]-2*v+d[i+1])||1), f=(i+p)*sr/n, midi=69+12*Math.log2(f/440), r=Math.round(midi);
-  if(Math.abs(midi-r)<0.35) peaks.push({f,midi:r,v});
+// 음 찾기: 후보 음(MIDI 40~96)마다 기본음과 배음 1~6번의 세기를 더한 '점수'를 매기고,
+// 가장 높은 음을 하나씩 확정한 뒤 그 음의 배음을 스펙트럼에서 깎아 내고 다시 찾는다 (반복 추정).
+// 피아노는 기본음보다 2·3배음이 더 큰 경우가 많아서, 봉우리 하나만 보는 방식보다 훨씬 정확하다.
+const HW=[1,.85,.7,.55,.45,.35];
+function detectNotes(lin, sr, n, noise){
+ const bin=sr/n, peak=(f)=>{ const c=f/bin, w=Math.max(1.5,c*0.012); let m=0, mi=-1; for(let i=Math.max(1,Math.floor(c-w));i<=Math.ceil(c+w)&&i<lin.length;i++) if(lin[i]>m){m=lin[i];mi=i;} return [m,mi]; };
+ const out=[]; let first=0;
+ for(let it=0;it<6;it++){
+  let best=-1, bs=0;
+  for(let m=40;m<=96;m++){
+   if(out.includes(m)||out.includes(-m)) continue;
+   const f0=hz(m); let sc=0;
+   const [p1]=peak(f0);
+   if(p1<noise*3 && !(m<48 && peak(2*f0)[0]>noise*6)) continue; // 기본음(낮은 음은 2배음)이 들려야 후보
+   for(let h=1;h<=6;h++){ const f=f0*h*Math.sqrt(1+0.0004*h*h); if(f>4500) break; sc+=HW[h-1]*peak(f)[0]; }
+   if(sc>bs){ bs=sc; best=m; }
+  }
+  if(best<0) break;
+  if(it===0) first=bs; else if(bs<first*0.22) break;
+  // 이미 찾은 음의 옥타브·12도 위 음은 그 음의 배음일 가능성이 커서 훨씬 강할 때만 인정
+  const harm=out.some(o=>o>0&&[12,19,24].includes(best-o)) && bs<first*0.5;
+  if(!harm&&bs<noise*12) break;
+  out.push(harm?-best:best);
+  // 확정한 음의 배음을 깎아 낸다 (다른 음과 겹칠 수 있어 0으로 지우지는 않음)
+  const f0=hz(best);
+  for(let h=1;h<=10;h++){ const f=f0*h*Math.sqrt(1+0.0004*h*h), c=f/bin, w=Math.max(2,c*0.015); if(c>=lin.length) break;
+   for(let i=Math.max(0,Math.floor(c-w));i<=Math.ceil(c+w)&&i<lin.length;i++) lin[i]*= h===1?0.1:0.35; }
  }
- peaks.sort((x,y)=>x.f-y.f);
- const notes=[];
- for(const pk of peaks){
-  if(notes.some(nt=>nt.midi===pk.midi)) continue;
-  const harmonic=notes.some(nt=>{ for(let k=2;k<=6;k++) if(Math.abs(pk.f/(nt.f*k)-1)<0.025) return pk.v<nt.v+8; return false; });
-  if(!harmonic) notes.push(pk);
- }
- return notes.sort((x,y)=>y.v-x.v).slice(0,6).map(x=>x.midi);
+ return out.filter(m=>m>0);
 }
 function listen(){
  if(!mic.on) return;
- mic.hist.push(new Set(detect())); if(mic.hist.length>3) mic.hist.shift();
- const cnt={}; mic.hist.forEach(h=>h.forEach(m=>cnt[m]=(cnt[m]||0)+1));
- const stable=Object.keys(cnt).filter(m=>cnt[m]>=2).map(Number);
- const before=[...kb.held.entries()].filter(([k])=>k.startsWith('mic')).map(([,m])=>m).sort().join();
- if(stable.slice().sort().join()===before) return;
+ const a=ac, d=mic.buf, lin=mic.lin, sr=a.sampleRate, n=mic.an.fftSize; mic.an.getFloatFrequencyData(d);
+ const lo=Math.floor(60*n/sr), hi=Math.min(d.length, Math.ceil(4500*n/sr));
+ let E=0; const tmp=[];
+ for(let i=0;i<d.length;i++){ const v=i<hi?Math.pow(10,d[i]/20):0; lin[i]=v; if(i>=lo&&i<hi){ E+=v*v; tmp.push(v); } }
+ tmp.sort((x,y)=>x-y); const floor=tmp[Math.floor(tmp.length*0.5)]||1e-6;
+ mic.noise = mic.noise==null ? E : Math.min(mic.noise*1.02, Math.max(E, 1e-12));   // 조용할 때의 에너지 추적
+ const db=10*Math.log10(E/(mic.noise||1e-12));
+ $('micLvl').style.width=Math.max(0,Math.min(100,db*3))+'%';
+ // 타건(onset): 에너지가 갑자기 커지면 새 코드가 시작된 것으로 본다
+ const onset = E>mic.prevE*2.2 && db>10;
+ mic.prevE=E;
+ if(onset){ mic.attack=7; mic.votes={}; mic.peakE=E; mic.run={}; }
+ mic.peakE=Math.max(mic.peakE*0.999,E);
+ const notes = db>8 ? detectNotes(lin, sr, n, floor) : [];
+ let changed=false;
+ if(mic.attack>0){
+  notes.forEach(m=>mic.votes[m]=(mic.votes[m]||0)+1);
+  mic.attack--;
+  if(mic.attack===0||mic.attack===4){ // 타건 직후 약 0.15초, 0.35초에 확정
+   const need=mic.attack===4?2:5, set=new Set(Object.keys(mic.votes).filter(m=>mic.votes[m]>=need).map(Number));
+   if(set.size){ mic.cur=set; changed=true; }
+  }
+ } else {
+  // 울리는 동안: 3프레임 연속 새로 들리는 음은 더한다 (한 음씩 더 누르는 경우)
+  notes.forEach(m=>mic.run[m]=(mic.run[m]||0)+1);
+  Object.keys(mic.run).forEach(m=>{ if(!notes.includes(+m)) delete mic.run[m]; });
+  Object.keys(mic.run).forEach(m=>{ if(mic.run[m]>=4&&!mic.cur.has(+m)&&mic.cur.size<6&&![12,19,24,28,31].some(k=>mic.cur.has(+m+k)||mic.cur.has(+m-k))){ mic.cur.add(+m); changed=true; } });
+ }
+ // 소리가 거의 사라지면 지운다
+ if(mic.cur.size && (db<6 || E<mic.peakE*0.004)){ mic.cur=new Set(); changed=true; }
+ if(!changed) return;
  [...kb.held.keys()].filter(k=>k.startsWith('mic')).forEach(k=>kb.held.delete(k));
- stable.forEach(m=>kb.held.set('mic'+m,m));
+ mic.cur.forEach(m=>kb.held.set('mic'+m,m));
  redrawKeys(); checkChord();
 }
 $('micBtn').onclick=()=> mic.on?stopMic():startMic();
+
+// ---------- 화면 꺼짐 방지 (Wake Lock) ----------
+// 앱을 쓰는 동안 화면이 꺼지지 않게 한다. 다른 앱으로 갔다 오면 브라우저가 풀어 버리므로 다시 요청한다.
+let wake=null;
+async function keepAwake(){
+ if(wake||document.visibilityState!=='visible'||!('wakeLock' in navigator)) return;
+ try{ wake=await navigator.wakeLock.request('screen'); wake.addEventListener('release',()=>{ wake=null; }); }catch(e){ wake=null; }
+}
+addEventListener('pointerdown',keepAwake,{passive:true});
+addEventListener('keydown',keepAwake);
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') keepAwake(); });
+keepAwake();
 
 // ---------- 이벤트 ----------
 document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{st.lang=b.dataset.lang; save(); render(); if(rz.results) grade();});
