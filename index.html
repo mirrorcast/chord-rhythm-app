@@ -167,7 +167,7 @@ h2:first-child{margin-top:0}
      <button class="btn alt" id="rListen" data-en="Listen">들어 보기</button>
      <button class="btn alt" id="rNew" data-en="New rhythm">새 리듬</button>
     </div>
-    <p class="note" id="rMsg">한 마디 예비 박을 들은 뒤, 악보 리듬대로 패드를 누르세요. 컴퓨터에서는 스페이스바도 돼요.</p>
+    <p class="note" id="rMsg">한 마디 예비 박을 들은 뒤, 악보 리듬대로 패드를 누르세요. 컴퓨터에서는 스페이스바나 Tab 키도 돼요.</p>
     <div class="tally" id="rTally"></div>
     <h2 data-en="Rhythm level">리듬 난이도</h2><div class="chips" id="rLevels"></div>
    </section>
@@ -489,7 +489,7 @@ function applyLang(){
  document.title=tr('코드 운지 학습','Chord Fingering Coach');
  if(!mt.on) $('metro').textContent=tr('메트로놈 시작','Start metronome');
  if(!rz.playing) $('pad').textContent=tr('따라 치기를 누르면 시작해요','Press Tap along to start');
- if(!rz.results) $('rMsg').textContent=tr('한 마디 예비 박을 들은 뒤, 악보 리듬대로 패드를 누르세요. 컴퓨터에서는 스페이스바도 돼요.','After one count-in bar, tap the rhythm on the pad. On a computer, the space bar works too.');
+ if(!rz.results) $('rMsg').textContent=tr('한 마디 예비 박을 들은 뒤, 악보 리듬대로 패드를 누르세요. 컴퓨터에서는 스페이스바나 Tab 키도 돼요.','After one count-in bar, tap the rhythm on the pad. On a computer, the space bar or Tab key works too.');
  $('micBtn').textContent=mic.on?tr('마이크 끄기','Stop mic'):tr('마이크로 듣기','Listen with mic');
  if(!mic.on&&!mic.failed) $('micMsg').textContent=tr('실제 피아노 앞에 기기를 두고 코드를 치면, 들린 음이 악보에 표시돼요.','Put the device in front of a real piano and play the chord. Heard notes show on the staff.');
  if(qz.total===0&&!qz.answered) $('qmsg').textContent=tr('소리를 듣고 그림을 보고 맞혀 보세요.','Listen, look, and pick the chord.');
@@ -740,7 +740,7 @@ $('rListen').onclick=()=>runBar('listen');
 $('rTry').onclick=()=>runBar('tap');
 $('rNew').onclick=()=>{ stopRhythm(); newBar(); render(); };
 $('pad').addEventListener('pointerdown',e=>{ e.preventDefault(); tap(); });
-addEventListener('keydown',e=>{ if(st.mode==='rhythm'&&(e.code==='Space'||e.key===' ')&&!e.repeat&&rz.mode==='tap'){ e.preventDefault(); tap(); } });
+addEventListener('keydown',e=>{ if(st.mode==='rhythm'&&(e.code==='Space'||e.key===' '||e.key==='Tab')&&rz.mode==='tap'){ e.preventDefault(); if(!e.repeat) tap(); } });
 
 function kbHintText(){
  const b=kbBase();
