@@ -572,6 +572,7 @@ const RLEV={
  eighth:{ko:'8분음표',en:'Eighths',cells:[[4],[2,2],[2,2],[-2,2],[8],[-4]]},
  dotted:{ko:'점음표·쉼표',en:'Dots & rests',cells:[[4],[2,2],[6,2],[-2,2],[-4],[12]]},
  sixteenth:{ko:'16분음표',en:'Sixteenths',cells:[[4],[2,2],[1,1,1,1],[2,1,1],[1,1,2],[3,1]]},
+ sixteenthRest:{ko:'16분음표+쉼표',en:'Sixteenths + rests',cells:[[1,1,1,1],[2,1,1],[1,1,2],[-1,1,1,1],[-2,1,1],[2,-1,1],[1,-1,1,1],[1,1,-2],[-1,1,2],[-4],[-2,2]]},
 };
 let rz={bar:null, playing:false, mode:null, taps:[], t0:0, results:null, raf:0};
 function newBar(){
@@ -600,12 +601,13 @@ function drawRhythm(playX){
  const SY=Y-40, B2=SY+8;
  const byCell={}; ev.forEach(e=>{(byCell[e.cell]=byCell[e.cell]||[]).push(e);});
  Object.values(byCell).forEach(grp=>{
-  const notes=grp.filter(e=>!e.rest), beam=notes.length>1&&notes.every(e=>e.d<4)&&grp.every(e=>!e.rest);
+  const notes=grp.filter(e=>!e.rest), beam=notes.length>1&&grp.every(e=>e.d<4);
   grp.forEach(e=>{
    const x=nx(e);
    if(e.rest){
     if(e.d===4) s+=`<text class="mus" x="${x}" y="${Y+12}" font-size="38" text-anchor="middle">\u{1D13D}</text>`;
     else if(e.d===2) s+=`<text class="mus" x="${x}" y="${Y+10}" font-size="38" text-anchor="middle">\u{1D13E}</text>`;
+    else if(e.d===1) s+=`<text class="mus" x="${x}" y="${Y+14}" font-size="38" text-anchor="middle">\u{1D13F}</text>`;
     return;
    }
    const hollow=e.d>=8, stem=e.d<16;
