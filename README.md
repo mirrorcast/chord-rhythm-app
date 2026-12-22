@@ -12,3 +12,6 @@
 ## 참고
 - 마이크는 https 주소에서만 동작합니다 (GitHub Pages OK).
 - `flutter/` 폴더는 초기 Flutter 앱 뼈대입니다 (현재는 웹 앱이 우선).
+
+## 소리 출처 / Credits
+피아노 소리: Salamander Grand Piano V3 by Alexander Holm, CC BY 3.0 (`piano/` 폴더, Tone.js audio 저장소의 mp3 변환본).
