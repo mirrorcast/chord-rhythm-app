@@ -1108,13 +1108,27 @@ document.querySelectorAll('[data-inst]').forEach(b=>b.onclick=()=>{st.inst=b.dat
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{st.mode=b.dataset.mode; save(); if(st.mode!=='rhythm'){stopMetro(); stopRhythm();} if(st.mode==='quiz'&&qz.total===0&&!qz.answered) qz.chord=null; render();});
 $('playTogether').onclick=()=>playList(currentNotes(cur()),0);
 $('playArp').onclick=()=>playList(currentNotes(cur()), st.inst==='piano'?.28:.33);
-$('instWrap').addEventListener('pointerdown',e=>{
- const t=e.target; const a=audio(); if(!a) return; let m=null;
- if(t.dataset.m){ m=+t.dataset.m; piano(m, a.currentTime+.01); }
- else if(t.dataset.s){ m=TUNE[+t.dataset.s]+ +t.dataset.f; bass(m, a.currentTime+.01); }
- if(m!=null){ kb.held.set('ptr'+e.pointerId,m); redrawKeys(); checkChord(); }
+// 화면 건반·지판: 누르면 소리, 누른 채 미끄러지면(글리산도) 지나가는 건반마다 소리.
+// 그림을 다시 그려도 손가락을 놓치지 않도록 바깥 상자가 포인터를 붙잡는다.
+const IW=$('instWrap');
+function noteAt(x,y){ const t=document.elementFromPoint(x,y); if(!t||!IW.contains(t)) return null;
+ if(t.dataset.m) return +t.dataset.m; if(t.dataset.s) return TUNE[+t.dataset.s]+ +t.dataset.f; return null; }
+IW.addEventListener('pointerdown',e=>{
+ const m=noteAt(e.clientX,e.clientY); if(m==null) return;
+ try{ IW.setPointerCapture(e.pointerId); }catch(_){}
+ const inst=e.target.dataset.s!=null?'bass':'piano'; const a=audio(); if(!a) return;
+ inst==='piano'?piano(m,a.currentTime+.005,1.6):bass(m,a.currentTime+.005,.9);
+ kb.held.set('ptr'+e.pointerId,m); redrawKeys(); checkChord();
+});
+IW.addEventListener('pointermove',e=>{
+ const k='ptr'+e.pointerId; if(!kb.held.has(k)) return;
+ const m=noteAt(e.clientX,e.clientY); if(m==null||m===kb.held.get(k)) return;
+ const a=audio(); if(!a) return;
+ st.inst==='piano'?piano(m,a.currentTime+.005,1.2,.4):bass(m,a.currentTime+.005,.7);
+ kb.held.set(k,m); redrawKeys(); checkChord();
 });
 const ptrUp=e=>{ if(kb.held.delete('ptr'+e.pointerId)) redrawKeys(); };
+['pointerup','pointercancel','lostpointercapture'].forEach(t=>IW.addEventListener(t,ptrUp));
 addEventListener('pointerup',ptrUp); addEventListener('pointercancel',ptrUp);
 render();
 }
