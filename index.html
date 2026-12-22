@@ -61,6 +61,24 @@ h2:first-child{margin-top:0}
 .quiz .opts button.no{background:var(--red);color:#fff;border-color:var(--red)}
 .btn{display:inline-flex;align-items:center;justify-content:center;gap:8px}
 .ic{width:22px;height:22px;flex:none}
+.explain{border:2px solid var(--line);border-radius:14px;padding:14px 16px;margin:10px 0 4px;background:var(--chip)}
+.explain h3{margin:0 0 8px;font-size:18px}
+.explain p{margin:6px 0}
+.explain .cmp{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin:8px 0}
+@media(max-width:520px){.explain .cmp{grid-template-columns:minmax(0,1fr)}}
+.explain .cmp div{background:var(--bg);border-radius:10px;padding:10px 12px;border-left:6px solid #1f9d55}
+.explain .cmp div.pick{border-left-color:var(--red)}
+.explain .cmp b{display:block;font-size:20px}
+.explain ul{margin:6px 0;padding-left:20px}
+.explain li{margin:3px 0}
+.explain mark{background:#ffe1e5;color:#b0102a;border-radius:4px;padding:0 4px;font-weight:700}
+.explain .ok{background:#d9f5e4;color:#11703a;border-radius:4px;padding:0 4px;font-weight:700}
+.meaning{margin:0 0 6px;padding:10px 12px;border-radius:10px;background:var(--chip)}
+.gloss{margin-top:18px}
+.gloss summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.gloss dl{margin:4px 0}
+.gloss dt{font-weight:700;margin-top:10px}
+.gloss dd{margin:2px 0 0}
 .quiz .opts.rq{grid-template-columns:minmax(0,1fr)}
 .quiz .opts.rq button{min-height:0;padding:6px;background:var(--ivory);position:relative}
 .quiz .opts.rq button svg{display:block;width:100%;height:auto}
@@ -144,6 +162,7 @@ h2:first-child{margin-top:0}
    </section>
    <section class="card">
     <h2 id="detailTitle">운지</h2>
+    <p class="meaning" id="meaning"></p>
     <ul class="rows" id="rows"></ul>
     <div class="actions">
      <button class="btn" id="playTogether" data-en="Play together">함께 치기</button>
@@ -163,6 +182,7 @@ h2:first-child{margin-top:0}
     <h2 id="qTitle"></h2>
     <div class="fb hidden" id="fb" role="status" aria-live="polite"></div>
     <div class="opts" id="opts"></div>
+    <div class="explain hidden" id="explain"></div>
     <div class="actions">
      <button class="btn" id="next"><span data-en="Next question">다음 문제</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
      <button class="btn alt" id="hear"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span data-en="Hear again">다시 듣기</span></button>
@@ -174,6 +194,7 @@ h2:first-child{margin-top:0}
     <div class="score" id="score">0 / 0</div>
     <h2 data-en="Question range">문제 범위</h2>
     <div class="chips" id="qlevels"></div>
+    <details class="gloss" id="glossBox"><summary data-en="What the chord symbols mean">코드 기호 뜻 보기</summary><div id="gloss"></div></details>
    </section>
   </div>
   <div class="grid hidden" id="rhythm">
@@ -527,6 +548,7 @@ function render(){
  const c=cur(), q=Q(st.q);
  $('sym').textContent=symbol(c);
  $('sub').textContent=`${rootName(c.root,c.q)} ${nm(q)} · ${invLabel(c.inv)} · ${tr('구성음','Notes')} ${q.iv.map(i=>spell(c.root,i,c.q)).join(' ')}`;
+ $('meaning').innerHTML=`<b>${esc(q.sym||tr('(기호 없음)','(no suffix)'))}</b> — ${esc(meaning(q))}`+(c.inv?`<br>${esc(tr('/ 뒤의 음은 맨 아래(베이스)에 오는 음이에요.','The note after / is the lowest (bass) note.'))}`:'');
  chips($('roots'), PC.map((n,i)=>[i,n]), st.root, v=>{st.root=+v; update();});
  chips($('quals'), QUAL.map(q=>[q.id,nm(q)]), st.q, v=>{st.q=v; if(st.inv>=Q(v).iv.length) st.inv=0; update();});
  chips($('invs'), q.iv.map((_,i)=>[i,invLabel(i)]), st.inv, v=>{st.inv=+v; update();});
@@ -574,7 +596,76 @@ function feedback(ok, detail){
  const t=document.createElement('div'); t.className='toast '+(ok?'ok':'no'); t.textContent=ok?tr('딩동댕!','Correct!'):tr('땡!','Wrong!');
  document.body.appendChild(t); setTimeout(()=>t.remove(),1000);
 }
-function clearFeedback(){ $('fb').className='fb hidden'; $('fb').innerHTML=''; }
+function clearFeedback(){ $('fb').className='fb hidden'; $('fb').innerHTML=''; $('explain').className='explain hidden'; $('explain').innerHTML=''; }
+
+// ---------- 설명: 코드 기호와 음정 ----------
+const IVN={0:['근음','root'],2:['장2도','major 2nd'],3:['단3도','minor 3rd'],4:['장3도','major 3rd'],5:['완전4도','perfect 4th'],6:['감5도(♭5)','diminished 5th (♭5)'],7:['완전5도','perfect 5th'],8:['증5도(♯5)','augmented 5th (♯5)'],9:['감7도','diminished 7th'],10:['단7도(♭7)','minor 7th (♭7)'],11:['장7도','major 7th']};
+const ivName=i=>tr(IVN[i][0],IVN[i][1]);
+// 각 음의 역할(3음 자리, 5음 자리, 7음 자리)
+const ROLE=[[ '근음','root'],['3음 자리','3rd'],['5음 자리','5th'],['7음 자리','7th']];
+const roleOf=(q,k)=> (q.id==='sus2'||q.id==='sus4')&&k===1 ? tr('3음 대신','instead of the 3rd') : tr(ROLE[k][0],ROLE[k][1]);
+const MEAN={
+ major:['기호 없이 근음만 쓰면 메이저예요. 근음 + 장3도 + 완전5도로, 밝고 안정된 소리예요.','A plain letter means major: root + major 3rd + perfect 5th. Bright and stable.'],
+ minor:['m은 마이너(minor)예요. 메이저에서 3음을 반음 내린 단3도를 써서 어둡고 슬픈 소리가 나요.','m means minor: the 3rd is lowered a half step (minor 3rd), giving a darker, sadder sound.'],
+ diminished:['dim 또는 °는 디미니시(감)예요. 단3도에 5음까지 반음 내린 감5도(♭5)를 써서 좁고 긴장된 소리예요.','dim or ° means diminished: minor 3rd plus a lowered 5th (♭5). Tight and tense.'],
+ augmented:['aug 또는 +는 어그먼트(증)예요. 장3도에 5음을 반음 올린 증5도(♯5)를 써서 붕 뜬 듯한 소리예요.','aug or + means augmented: major 3rd plus a raised 5th (♯5). Floating, unresolved.'],
+ sus2:['sus는 suspended(걸어 둔)의 줄임말이에요. sus2는 3음 대신 2도를 써서 메이저도 마이너도 아닌 열린 소리예요.','sus means suspended. sus2 replaces the 3rd with the 2nd, so it is neither major nor minor; an open sound.'],
+ sus4:['sus4는 3음 대신 4도를 써요. 보통 다음에 3음으로 내려가 풀리는(해결) 느낌으로 써요.','sus4 replaces the 3rd with the 4th. It usually resolves down to the 3rd afterward.'],
+ dominant7:['숫자 7만 붙으면 도미넌트 7이에요. 메이저 3화음에 단7도(♭7)를 더해서, 다음 코드로 가고 싶은 긴장감이 생겨요.','A plain 7 means dominant 7th: a major triad plus a minor 7th (♭7). It pulls toward the next chord.'],
+ major7:['maj7 또는 Δ는 메이저 7이에요. 메이저 3화음에 장7도를 더해서 부드럽고 세련된 소리예요. 그냥 7(단7도)과 헷갈리기 쉬워요.','maj7 or Δ means major 7th: a major triad plus a major 7th. Soft and lush. Easy to confuse with plain 7 (minor 7th).'],
+ minor7:['m7은 마이너 3화음에 단7도(♭7)를 더한 코드예요. 차분하고 부드러운 마이너 소리예요.','m7 is a minor triad plus a minor 7th (♭7). A mellow minor sound.'],
+ halfDiminished7:['m7♭5 또는 ø는 하프 디미니시예요. 디미니시 3화음(단3도 + ♭5)에 단7도를 더해요. ♭5는 5음을 반음 내린다는 뜻이에요.','m7♭5 or ø means half-diminished: a diminished triad (minor 3rd + ♭5) plus a minor 7th. ♭5 means the 5th is lowered a half step.'],
+ diminished7:['dim7 또는 °7은 디미니시 7이에요. 디미니시 3화음에 감7도(7음을 반음 두 번 내림)를 더해, 단3도만 계속 쌓은 모양이에요.','dim7 or °7 means diminished 7th: a diminished triad plus a diminished 7th (the 7th lowered twice). It is all stacked minor 3rds.'],
+};
+const meaning=q=>tr(MEAN[q.id][0],MEAN[q.id][1]);
+function toneList(c){ const q=Q(c.q); return q.iv.map((i,k)=>`${spell(c.root,i,c.q)}(${ivName(i)})`).join(' + '); }
+function chordExplain(ans, pick){
+ const qa=Q(ans.q), qp=Q(pick.q), A=symbol(ans), P=symbol(pick);
+ const card=(c,cls,label)=>`<div class="${cls}"><small>${label}</small><b>${esc(symbol(c))}</b>${esc(rootName(c.root,c.q))} ${esc(nm(Q(c.q)))}<br>${esc(Q(c.q).iv.map(i=>spell(c.root,i,c.q)).join(' '))}</div>`;
+ const diffs=[];
+ if(ans.root!==pick.root) diffs.push(tr(`근음이 달라요. 정답은 <span class="ok">${esc(rootName(ans.root,ans.q))}</span>에서 시작하고, 고른 코드는 <mark>${esc(rootName(pick.root,pick.q))}</mark>에서 시작해요. 코드 이름의 맨 앞 글자가 근음(가장 기본이 되는 음)이에요.`,`Different root. The answer is built on <span class="ok">${esc(rootName(ans.root,ans.q))}</span>, your pick on <mark>${esc(rootName(pick.root,pick.q))}</mark>. The first letter of a chord name is its root.`));
+ if(ans.q!==pick.q){
+  const n=Math.max(qa.iv.length,qp.iv.length);
+  for(let k=1;k<n;k++){
+   const ia=qa.iv[k], ip=qp.iv[k];
+   if(ia===ip&&ans.root===pick.root) continue;
+   if(ia==null) diffs.push(tr(`고른 코드에는 ${roleOf(qp,k)}에 <mark>${esc(spell(pick.root,ip,pick.q))}(${ivName(ip)})</mark>가 더 있지만, 정답은 ${qa.iv.length}음 코드라 그 음이 없어요.`,`Your pick adds a ${roleOf(qp,k)}, <mark>${esc(spell(pick.root,ip,pick.q))} (${ivName(ip)})</mark>, but the answer has only ${qa.iv.length} notes.`));
+   else if(ip==null) diffs.push(tr(`정답에는 ${roleOf(qa,k)}에 <span class="ok">${esc(spell(ans.root,ia,ans.q))}(${ivName(ia)})</span>가 있어요. 고른 코드는 ${qp.iv.length}음이라 이 음이 빠져 있어요.`,`The answer also has a ${roleOf(qa,k)}, <span class="ok">${esc(spell(ans.root,ia,ans.q))} (${ivName(ia)})</span>; your pick has only ${qp.iv.length} notes.`));
+   else if(ia!==ip) diffs.push(tr(`${roleOf(qa,k)}: 정답은 <span class="ok">${ivName(ia)}</span>, 고른 코드는 <mark>${ivName(ip)}</mark>예요.`,`${roleOf(qa,k)}: the answer has a <span class="ok">${ivName(ia)}</span>, your pick a <mark>${ivName(ip)}</mark>.`));
+  }
+ }
+ const means=[qa]; if(qp.id!==qa.id) means.push(qp);
+ return `<h3>${tr('왜 틀렸을까요?','Why was it wrong?')}</h3>
+  <div class="cmp">${card(ans,'',tr('정답','Answer'))}${card(pick,'pick',tr('고른 답','Your pick'))}</div>
+  <p><b>${tr('정답 구성','Answer notes')}</b>: ${esc(toneList(ans))}</p>
+  <ul>${diffs.map(d=>`<li>${d}</li>`).join('')}</ul>
+  ${means.map(q=>`<p><b>${esc(q.sym||tr('(기호 없음)','(no suffix)'))}</b> — ${esc(meaning(q))}</p>`).join('')}`;
+}
+function glossHTML(){
+ return '<dl>'+QUAL.map(q=>`<dt>${esc(PC[0]+q.sym)} · ${esc(nm(q))}</dt><dd>${esc(meaning(q))}<br><small>${tr('구성','Notes')}: ${esc(q.iv.map(ivName).join(' + '))}</small></dd>`).join('')+
+  `<dt>${tr('슬래시 (C/E)','Slash (C/E)')}</dt><dd>${tr('/ 뒤의 음을 가장 낮게(베이스로) 친다는 뜻이에요. C/E는 C 코드를 E가 맨 아래 오게 치는 전위예요.','The note after / is played lowest (in the bass). C/E is a C chord with E at the bottom, an inversion.')}</dd>`+
+  `<dt>♭ · ♯</dt><dd>${tr('♭(플랫)은 반음 내림, ♯(샵)은 반음 올림이에요. ♭5는 5음을 반음 내리고, ♯5는 반음 올린다는 뜻이에요.','♭ (flat) lowers a half step, ♯ (sharp) raises a half step. ♭5 lowers the 5th; ♯5 raises it.')}</dd></dl>`;
+}
+// 리듬 설명
+const CELLN={'[4]':['4분음표','quarter note'],'[2,2]':['8분음표 2개','two eighths'],'[1,1,1,1]':['16분음표 4개','four sixteenths'],'[2,1,1]':['8분 + 16분 2개','eighth + two sixteenths'],'[1,1,2]':['16분 2개 + 8분','two sixteenths + eighth'],'[3,1]':['점8분 + 16분','dotted eighth + sixteenth'],'[-4]':['4분쉼표','quarter rest'],'[-2,2]':['8분쉼표 + 8분음표','eighth rest + eighth'],'[8]':['2분음표 (2박)','half note (2 beats)'],'[6,2]':['점4분 + 8분 (2박)','dotted quarter + eighth (2 beats)'],'[12]':['점2분음표 (3박)','dotted half (3 beats)'],'[-1,1,1,1]':['16분쉼표 + 16분 3개','sixteenth rest + three sixteenths'],'[-2,1,1]':['8분쉼표 + 16분 2개','eighth rest + two sixteenths'],'[2,-1,1]':['8분 + 16분쉼표 + 16분','eighth + sixteenth rest + sixteenth'],'[1,-1,1,1]':['16분 + 16분쉼표 + 16분 2개','sixteenth + sixteenth rest + two sixteenths'],'[1,1,-2]':['16분 2개 + 8분쉼표','two sixteenths + eighth rest'],'[-1,1,2]':['16분쉼표 + 16분 + 8분','sixteenth rest + sixteenth + eighth']};
+const cellName=c=>{ const n=CELLN[JSON.stringify(c)]; return n?tr(n[0],n[1]):JSON.stringify(c); };
+function cellCount(c, beat){ // 1 e & a 세기, 쉼표는 괄호
+ const syl=[String(beat),'e','&','a']; let t=0; const out=[];
+ c.forEach(d=>{ const a=Math.abs(d); if(a<=4&&t<4){ out.push(d<0?`(${syl[t]})`:syl[t]); } t+=a; });
+ return out.join(' ');
+}
+function cellsByBeat(bar){ const m={}; let t=0; bar.forEach(c=>{ m[t/4]=c; t+=c.reduce((x,y)=>x+Math.abs(y),0); }); return m; }
+function rhythmExplain(ans, pick){
+ const A=cellsByBeat(ans), P=cellsByBeat(pick), beats=[...new Set([...Object.keys(A),...Object.keys(P)].map(Number))].sort((a,b)=>a-b);
+ const rows=beats.filter(b=>JSON.stringify(A[b])!==JSON.stringify(P[b])).map(b=>{
+  const a=A[b], p=P[b];
+  return `<li>${tr(`${b+1}박째`,`Beat ${b+1}`)}: ${tr('정답','answer')} <span class="ok">${a?esc(cellName(a))+' · '+esc(cellCount(a,b+1)):'—'}</span>, ${tr('고른 악보','your pick')} <mark>${p?esc(cellName(p))+' · '+esc(cellCount(p,b+1)):tr('(앞 음표가 이어짐)','(held from before)')}</mark></li>`;
+ });
+ return `<h3>${tr('왜 틀렸을까요?','Why was it wrong?')}</h3>
+  <p>${tr('다른 곳만 골라 보여 드릴게요. 1 e & a 는 한 박을 16분음표 넷으로 나눠 세는 방법이고, 괄호는 쉼표(소리 없음)예요.','Only the beats that differ are listed. "1 e & a" counts one beat as four sixteenths; parentheses mark rests (silence).')}</p>
+  <ul>${rows.join('')}</ul>
+  <p>${tr('다시 듣기를 누르고 박마다 소리 내어 세면서 정답 악보와 비교해 보세요.','Press Hear again and count each beat out loud while following the answer.')}</p>`;
+}
 
 function newQuestion(){
  if(st.qtype==='rhythm'){ newRhythmQ(); return; }
@@ -586,7 +677,7 @@ function newQuestion(){
   const o={root:Math.random()<.5?chord.root:Math.floor(Math.random()*12),q:rnd(qs.length>1?qs:QUAL.map(q=>q.id)),inv:0};
   set.set(symbol(o),o);
  }
- qz.chord=chord; qz.opts=[...set.keys()].sort(()=>Math.random()-.5); qz.answered=false;
+ qz.chord=chord; qz.map=Object.fromEntries(set); qz.opts=[...set.keys()].sort(()=>Math.random()-.5); qz.answered=false;
  clearFeedback(); $('qmsg').textContent=tr('소리를 듣고 그림을 보고 맞혀 보세요.','Listen, look, and pick the chord.');
  renderQuiz(); playList(currentNotes(chord), st.inst==='piano'?0:.3);
 }
@@ -619,7 +710,8 @@ function playBar(bar){
 }
 const QTYPES=[['chord',()=>tr('코드 퀴즈','Chord quiz')],['rhythm',()=>tr('리듬 퀴즈','Rhythm quiz')]];
 function renderQuiz(){
- chips($('qtypes'), QTYPES.map(([k,f])=>[k,f()]), st.qtype, v=>{ st.qtype=v; save(); render(); if(v==='rhythm'&&!rq.bar) newRhythmQ(); if(v==='chord') clearFeedback(); });
+ $('gloss').innerHTML=glossHTML();
+ chips($('qtypes'), QTYPES.map(([k,f])=>[k,f()]), st.qtype, v=>{ st.qtype=v; save(); clearFeedback(); render(); if(v==='rhythm'&&!rq.bar) newRhythmQ(); });
  const R=st.qtype==='rhythm';
  $('pics').classList.toggle('hidden', R);
  $('rhyWrap').classList.toggle('hidden', !(R&&rq.answered));
@@ -654,6 +746,7 @@ $('opts').onclick=e=>{
   rq.pick=+b.dataset.o; rq.answered=true; rq.total++;
   const ok=rq.pick===rq.ans; if(ok) rq.right++;
   feedback(ok, ok?tr(`${rq.ans+1}번 악보가 맞아요.`,`Number ${rq.ans+1} is right.`):tr(`정답은 ${rq.ans+1}번이에요.`,`The answer was number ${rq.ans+1}.`));
+  if(!ok){ $('explain').className='explain'; $('explain').innerHTML=rhythmExplain(rq.bar, rq.opts[rq.pick]); }
   $('qmsg').textContent=tr('위쪽에 정답 악보가 나와요. 다시 듣기로 비교해 보세요.','The answer is shown above. Hear it again to compare.');
   render(); return;
  }
@@ -661,6 +754,8 @@ $('opts').onclick=e=>{
  qz.pick=b.dataset.o; qz.answered=true; qz.total++;
  const ok=qz.pick===symbol(qz.chord); if(ok) qz.right++;
  feedback(ok, ok?tr(`${symbol(qz.chord)} 코드예요.`,`It's ${symbol(qz.chord)}.`):tr(`정답은 ${symbol(qz.chord)}예요.`,`It was ${symbol(qz.chord)}.`));
+ $('explain').className='explain';
+ $('explain').innerHTML= ok ? `<p><b>${esc(Q(qz.chord.q).sym||tr('(기호 없음)','(no suffix)'))}</b> — ${esc(meaning(Q(qz.chord.q)))}</p><p>${esc(toneList(qz.chord))}</p>` : chordExplain(qz.chord, qz.map[qz.pick]);
  $('qmsg').textContent='';
  renderQuiz();
 };
