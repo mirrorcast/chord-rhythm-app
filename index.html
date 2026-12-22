@@ -95,6 +95,22 @@ h2:first-child{margin-top:0}
 @media(prefers-reduced-motion:reduce){.toast{animation:none;opacity:0}}
 .score{font-size:40px;font-weight:700;line-height:1}
 .hidden{display:none!important}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:18px}
+.tile{background:var(--chip);border-radius:12px;padding:12px 14px}.tile small{display:block;color:var(--mute);font-size:14px}.tile b{font-size:28px}
+.bars{width:100%;height:auto;display:block;margin-bottom:14px}
+.stlist{list-style:none;margin:0 0 14px;padding:0}
+.stlist li{display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:10px 0;border-bottom:1px solid var(--line)}
+.stlist li b{min-width:130px}.stlist li span{color:var(--mute);flex:1}
+.btn.sm{padding:6px 14px;font-size:15px;min-height:0}
+.ivbox{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;min-height:150px;gap:6px;color:#222}
+.ivbox b{font-size:30px}.ivbox span{font-size:20px}.ivbox small{color:#666;font-size:15px}
+.seq{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}
+.seq li{border:2px solid var(--line);border-radius:12px;padding:8px 10px;background:var(--chip);min-height:64px}
+.seq li b{display:block;font-size:22px;line-height:1.1}
+.seq li small{color:var(--mute);font-size:14px}
+.seq li.now{border-color:var(--red);background:var(--bg);box-shadow:0 0 0 3px color-mix(in srgb,var(--red) 25%,transparent)}
+.seq li.done{border-color:#1f9d55}
+.seq li.done small::after{content:" ✓";color:#1f9d55;font-weight:700}
 /* 아이패드: 두 손가락 확대·두 번 탭 확대·길게 눌러 선택을 막는다. 건반·지판·패드 위에서는 화면 이동도 막아 여러 손가락으로 칠 수 있게 */
 html,body{touch-action:manipulation;overscroll-behavior:none;-webkit-text-size-adjust:100%}
 body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -154,8 +170,10 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
  <div class="wrap">
   <div class="seg" role="group" aria-label="모드" style="margin-bottom:20px">
    <button id="m-learn" data-mode="learn" data-en="Learn">배우기</button>
+   <button id="m-prog" data-mode="prog" data-en="Progressions">진행</button>
    <button id="m-quiz" data-mode="quiz" data-en="Quiz">퀴즈</button>
    <button id="m-rhythm" data-mode="rhythm" data-en="Rhythm">박자</button>
+   <button id="m-stats" data-mode="stats" data-en="Progress">기록</button>
   </div>
   <div class="grid" id="learn">
    <section>
@@ -198,7 +216,47 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
     <div class="score" id="score">0 / 0</div>
     <h2 data-en="Question range">문제 범위</h2>
     <div class="chips" id="qlevels"></div>
+    <h2 data-en="Question order">문제 고르기</h2>
+    <div class="chips" id="qreview"></div>
+    <p class="note" id="reviewHint"></p>
     <details class="gloss" id="glossBox"><summary data-en="What the chord symbols mean">코드 기호 뜻 보기</summary><div id="gloss"></div></details>
+   </section>
+  </div>
+  <div class="grid hidden" id="stats">
+   <section>
+    <div class="tiles" id="stToday"></div>
+    <h2 data-en="Last 14 days (green = correct)">최근 14일 (초록 = 맞힌 문제)</h2>
+    <div id="stChart"></div>
+    <h2 data-en="By practice type">연습 종류별</h2>
+    <ul class="stlist" id="stKinds"></ul>
+   </section>
+   <section class="card">
+    <h2 data-en="Weak spots">약점</h2>
+    <p class="note" data-en="Review starts a quiz that asks these more often.">복습을 누르면 이 항목이 더 자주 나오는 퀴즈가 시작돼요.</p>
+    <ul class="stlist" id="stWeak"></ul>
+    <p class="note" data-en="Records are saved only in this browser on this device.">기록은 이 기기의 이 브라우저에만 저장돼요.</p>
+    <button class="btn alt" id="stReset"><span data-en="Erase records">기록 지우기</span></button>
+   </section>
+  </div>
+  <div class="grid hidden" id="prog">
+   <section>
+    <h2 data-en="Key">키 (조)</h2><div class="chips" id="pKeys"></div>
+    <h2 data-en="Progression">코드 진행</h2><div class="chips" id="pPresets"></div>
+    <h2 data-en="Play each chord in order">순서대로 쳐 보세요</h2>
+    <ol class="seq" id="pSeq"></ol>
+    <div class="actions">
+     <button class="btn" id="pHearAll"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span data-en="Hear progression">진행 들어 보기</span></button>
+     <button class="btn alt" id="pHear"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span data-en="This chord">지금 코드</span></button>
+     <button class="btn alt" id="pSkip"><span data-en="Skip">건너뛰기</span><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h14M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+     <button class="btn alt" id="pRestart"><span data-en="Restart">처음부터</span></button>
+    </div>
+    <p class="note" id="pMsg"></p>
+   </section>
+   <section class="card">
+    <h2 id="pTitle"></h2>
+    <p class="meaning" id="pMove"></p>
+    <ul class="rows" id="pRows"></ul>
+    <p class="note" data-en="Voice leading: each chord uses the inversion that keeps your hand closest to the previous chord. Shared notes stay put, the rest move by a step or two.">보이스 리딩: 앞 코드에서 손이 가장 적게 움직이는 전위를 골랐어요. 같은 음은 그대로 두고, 나머지 음만 한두 칸 움직이면 돼요.</p>
    </section>
   </div>
   <div class="grid hidden" id="rhythm">
@@ -249,14 +307,14 @@ const QUAL = [
 const Q = id => QUAL.find(q => q.id === id);
 const tr=(ko,en)=>st.lang==='en'?en:ko;
 const nm=o=>st.lang==='en'&&o.en?o.en:o.ko;
-const symbol = c => { const q=Q(c.q); let s=rootName(c.root,c.q)+q.sym; if(c.inv) s+='/'+spell(c.root,q.iv[c.inv],c.q); return s; };
+const symbol = c => { const q=Q(c.q); let s=rootName(c.root,c.q,c.rn)+q.sym; if(c.inv) s+='/'+spell(c.root,q.iv[c.inv],c.q,c.rn); return s; };
 // 코드 구성음을 음악 이론에 맞게 표기 (예: A 메이저의 3음은 D♭이 아니라 C♯)
 const LET='CDEFGAB', NAT=[0,2,4,5,7,9,11], STEP={0:0,2:1,3:2,4:2,5:3,6:4,7:4,8:4,9:6,10:6,11:6};
 // 마이너 계열은 C♯m, G♯m 처럼 샵 이름이 더 흔하다
 const MINORISH=['minor','minor7','diminished','halfDiminished7','diminished7'];
-const rootName=(root,q)=>MINORISH.includes(q)&&{1:'C♯',8:'G♯'}[root]||PC[root];
-function spell(root, iv, q){
- const li=(LET.indexOf(rootName(root,q)[0])+STEP[iv])%7, want=(root+iv)%12;
+const rootName=(root,q,rn)=>rn||MINORISH.includes(q)&&{1:'C♯',8:'G♯'}[root]||PC[root];
+function spell(root, iv, q, rn){
+ const li=(LET.indexOf(rootName(root,q,rn)[0])+STEP[iv])%7, want=(root+iv)%12;
  let d=((want-NAT[li])%12+12)%12; if(d>6) d-=12;
  return LET[li]+({'-2':'𝄫','-1':'♭','0':'','1':'♯','2':'𝄪'}[d]);
 }
@@ -353,7 +411,7 @@ function playList(list, gap){
 
 // ---------- 상태 ----------
 const KEY='chordcoach.v1';
-let st={inst:'piano',mode:'learn',root:0,q:'major',inv:0,hand:'right',level:'basic',bpm:80,ts:4,rl:'quarter',qtype:'chord',lang:(navigator.language||'ko').startsWith('ko')?'ko':'en'};
+let st={inst:'piano',mode:'learn',root:0,q:'major',inv:0,hand:'right',level:'basic',bpm:80,ts:4,rl:'quarter',qtype:'chord',pkey:0,ppre:'pop',elev:'triad',ilev:'basic',idir:'up',review:false,lang:(navigator.language||'ko').startsWith('ko')?'ko':'en'};
 try{ Object.assign(st, JSON.parse(localStorage.getItem(KEY)||'{}')); }catch(e){}
 let mic={on:false,failed:false,stream:null,an:null,buf:null,timer:0,hist:[]};
 let qz={chord:null,opts:[],answered:false,right:0,total:0};
@@ -435,7 +493,7 @@ function drawBass(notes){
 // ---------- 오선 악보 ----------
 // 음 하나를 글자·변화표·옥타브로 나눔. step = 옥타브*7 + 글자 순서 (오선 위 높이)
 function parts(c, m){
- const iv=Q(c.q).iv.find(i=>(c.root+i)%12===m%12), n=spell(c.root,iv,c.q);
+ const iv=Q(c.q).iv.find(i=>(c.root+i)%12===m%12), n=spell(c.root,iv,c.q,c.rn);
  let o=Math.floor(m/12)-1; if(n[0]==='C'&&m%12===11) o++; if(n[0]==='B'&&m%12===0) o--;
  return {L:n[0], acc:n.slice(1), step:o*7+LET.indexOf(n[0])};
 }
@@ -483,11 +541,11 @@ function drawStaff(c){
  const color='#141217';
  if(st.inst==='piano'){
   const g={clef:'g',top:24}, f={clef:'f',top:114}, W=250;
-  const notes=pianoFingering(c, st.hand).map(k=>parts(c,k.midi));
+  const notes=(st.mode==='prog'?pv.cur:pianoFingering(c, st.hand)).map(k=>parts(c,k.midi));
   let s=`<svg viewBox="0 0 ${W} 190" role="img" aria-label="큰보표에 그린 ${esc(symbol(c))}">`;
   s+=staffLines(8,W-6,g.top)+staffLines(8,W-6,f.top)+`<line x1="8" x2="8" y1="${g.top}" y2="${f.top+40}" stroke="#141217" stroke-width="1.6"/>`;
   s+=`<text class="mus" x="12" y="${g.top+CLEF.g.dy}" font-size="${CLEF.g.size}">${CLEF.g.glyph}</text><text class="mus" x="12" y="${f.top+CLEF.f.dy}" font-size="${CLEF.f.size}">${CLEF.f.glyph}</text>`;
-  s+=chordGlyph(st.hand==='right'?g:f, notes, 105, color);
+  s+=chordGlyph(st.hand==='right'||st.mode==='prog'?g:f, notes, 105, color);
   { const hp=heldParts(c,0); s+=`<line x1="150" x2="150" y1="${g.top}" y2="${f.top+40}" stroke="#141217" stroke-width="1"/>`+heldGlyphs([[g,hp.filter(p=>p.midi>=60)],[f,hp.filter(p=>p.midi<60)]],hp,200); }
   return s+'</svg>';
  }
@@ -516,8 +574,8 @@ function showInstrument(c, hideFingers){
  const wrap=$('instWrap');
  $('staffWrap').innerHTML=drawStaff(c);
  if(st.inst==='piano'){
-  const f=pianoFingering(c, st.hand);
-  wrap.innerHTML=drawPiano(hideFingers?f.map(k=>({midi:k.midi})):f, st.hand==='right'?'#2f6fe4':'#d7263d');
+  const f=st.mode==='prog'?pv.cur:pianoFingering(c, st.hand);
+  wrap.innerHTML=drawPiano(hideFingers?f.map(k=>({midi:k.midi})):f, st.hand==='right'||st.mode==='prog'?'#2f6fe4':'#d7263d');
   $('tip').textContent=hideFingers?tr('건반을 눌러 소리를 들어 볼 수 있어요.','Tap the keys to hear them.'):tr('숫자는 손가락 번호예요. 1 엄지, 2 검지, 3 중지, 4 약지, 5 새끼. 건반을 누르면 소리가 나요.','Numbers are fingers: 1 thumb, 2 index, 3 middle, 4 ring, 5 pinky. Tap a key to hear it.');
  } else {
   const b=bassFingering(c);
@@ -527,7 +585,7 @@ function showInstrument(c, hideFingers){
  }
 }
 
-const spellOf=(c,m)=>{const iv=Q(c.q).iv.find(i=>(c.root+i)%12===m%12), n=spell(c.root,iv,c.q);
+const spellOf=(c,m)=>{const iv=Q(c.q).iv.find(i=>(c.root+i)%12===m%12), n=spell(c.root,iv,c.q,c.rn);
  let o=Math.floor(m/12)-1; if(n[0]==='C'&&m%12===11) o++; if(n[0]==='B'&&m%12===0) o--; return n+o;};
 function applyLang(){
  document.documentElement.lang=st.lang;
@@ -544,12 +602,16 @@ function render(){
  applyLang(); pressSeg('lang', st.lang);
  pressSeg('inst', st.inst); pressSeg('mode', st.mode); kbHintText();
  $('learn').classList.toggle('hidden', st.mode!=='learn');
+ $('prog').classList.toggle('hidden', st.mode!=='prog');
+ $('stats').classList.toggle('hidden', st.mode!=='stats');
  $('quiz').classList.toggle('hidden', st.mode!=='quiz');
  $('rhythm').classList.toggle('hidden', st.mode!=='rhythm');
- $('pics').classList.toggle('hidden', st.mode==='rhythm');
+ $('pics').classList.toggle('hidden', st.mode==='rhythm'||st.mode==='stats');
  $('rhyWrap').classList.toggle('hidden', st.mode!=='rhythm');
- document.querySelector('[aria-label="악기"]').classList.toggle('hidden', st.mode==='rhythm');
+ document.querySelector('[aria-label="악기"]').classList.toggle('hidden', st.mode==='rhythm'||st.mode==='prog'||st.mode==='stats');
+ if(st.mode==='stats'){ renderStats(); return; }
  if(st.mode==='rhythm'){ renderRhythm(); return; }
+ if(st.mode==='prog'){ renderProg(); return; }
  if(st.mode==='quiz'){ renderQuiz(); return; }
  const c=cur(), q=Q(st.q);
  $('sym').textContent=symbol(c);
@@ -675,8 +737,9 @@ function rhythmExplain(ans, pick){
 
 function newQuestion(){
  if(st.qtype==='rhythm'){ newRhythmQ(); return; }
+ if(st.qtype==='ear'||st.qtype==='interval'){ newEarQ(); return; }
  const qs=LEVELS[st.level].qs, rnd=a=>a[Math.floor(Math.random()*a.length)];
- const chord={root:Math.floor(Math.random()*12),q:rnd(qs),inv:0};
+ const chord={root:Math.floor(Math.random()*12),q:pickWeighted('chord',qs),inv:0};
  const set=new Map([[symbol(chord),chord]]);
  let guard=0;
  while(set.size<4&&guard++<200){
@@ -714,10 +777,13 @@ function playBar(bar){
  for(let b=0;b<st.ts*2;b++) click(t0+b*beat, b%st.ts===0);
  events(bar).forEach(e=>{ if(!e.rest) clap(start+e.t*u); });
 }
-const QTYPES=[['chord',()=>tr('코드 퀴즈','Chord quiz')],['rhythm',()=>tr('리듬 퀴즈','Rhythm quiz')]];
+const QTYPES=[['chord',()=>tr('코드 퀴즈','Chord quiz')],['ear',()=>tr('코드 청음','Chord by ear')],['interval',()=>tr('음정 청음','Intervals by ear')],['rhythm',()=>tr('리듬 퀴즈','Rhythm quiz')]];
 function renderQuiz(){
  $('gloss').innerHTML=glossHTML();
- chips($('qtypes'), QTYPES.map(([k,f])=>[k,f()]), st.qtype, v=>{ st.qtype=v; save(); clearFeedback(); render(); if(v==='rhythm'&&!rq.bar) newRhythmQ(); });
+ chips($('qtypes'), QTYPES.map(([k,f])=>[k,f()]), st.qtype, v=>{ st.qtype=v; save(); clearFeedback(); render(); if(v==='rhythm'&&!rq.bar) newRhythmQ(); if((v==='ear'||v==='interval')&&eq.kind!==v) newEarQ(); });
+ chips($('qreview'), [['0',tr('골고루','Mixed')],['1',tr('약점 위주','Focus on weak spots')]], st.review?'1':'0', v=>{ st.review=v==='1'; save(); newQuestion(); });
+ $('reviewHint').textContent=st.review?tr('많이 틀린 문제와 오래 안 본 문제가 더 자주 나와요.','Items you miss often, or haven\'t seen lately, come up more.'):tr('그래도 틀린 문제는 조금 더 자주 나와요.','Missed items still come up a bit more often.');
+ if(st.qtype==='ear'||st.qtype==='interval'){ renderEar(); return; }
  const R=st.qtype==='rhythm';
  $('pics').classList.toggle('hidden', R);
  $('rhyWrap').classList.toggle('hidden', !(R&&rq.answered));
@@ -736,8 +802,9 @@ function renderQuiz(){
   return;
  }
  $('qTitle').textContent=tr('건반(지판)에 표시된 코드는 무엇일까요?','Which chord is shown on the keys (fretboard)?');
- if(!qz.chord){ qz.chord={root:7,q:'major',inv:0}; qz.opts=['G','Gm','D','Em']; }
+ if(!qz.chord){ qz.chord={root:7,q:'major',inv:0}; qz.opts=['G','Gm','D','Em']; qz.map={G:qz.chord,Gm:{root:7,q:'minor',inv:0},D:{root:2,q:'major',inv:0},Em:{root:4,q:'minor',inv:0}}; }
  $('sym').textContent=qz.answered?symbol(qz.chord):'?';
+ if(!qz.answered) $('qmsg').textContent=tr('소리를 듣고 그림을 보고 맞혀 보세요.','Listen, look, and pick the chord.');
  $('sub').textContent=qz.answered?`${rootName(qz.chord.root,qz.chord.q)} ${nm(Q(qz.chord.q))}`:tr('이 코드의 이름은?','What is this chord?');
  showInstrument(qz.chord, !qz.answered);
  const ans=symbol(qz.chord);
@@ -750,15 +817,16 @@ $('opts').onclick=e=>{
  if(st.qtype==='rhythm'){
   if(rq.answered) return;
   rq.pick=+b.dataset.o; rq.answered=true; rq.total++;
-  const ok=rq.pick===rq.ans; if(ok) rq.right++;
+  const ok=rq.pick===rq.ans; if(ok) rq.right++; stat('rhythm', st.rl, ok);
   feedback(ok, ok?tr(`${rq.ans+1}번 악보가 맞아요.`,`Number ${rq.ans+1} is right.`):tr(`정답은 ${rq.ans+1}번이에요.`,`The answer was number ${rq.ans+1}.`));
   if(!ok){ $('explain').className='explain'; $('explain').innerHTML=rhythmExplain(rq.bar, rq.opts[rq.pick]); }
   $('qmsg').textContent=tr('위쪽에 정답 악보가 나와요. 다시 듣기로 비교해 보세요.','The answer is shown above. Hear it again to compare.');
   render(); return;
  }
+ if(st.qtype==='ear'||st.qtype==='interval'){ answerEar(b.dataset.o); return; }
  if(qz.answered) return;
  qz.pick=b.dataset.o; qz.answered=true; qz.total++;
- const ok=qz.pick===symbol(qz.chord); if(ok) qz.right++;
+ const ok=qz.pick===symbol(qz.chord); if(ok) qz.right++; stat('chord', qz.chord.q, ok);
  feedback(ok, ok?tr(`${symbol(qz.chord)} 코드예요.`,`It's ${symbol(qz.chord)}.`):tr(`정답은 ${symbol(qz.chord)}예요.`,`It was ${symbol(qz.chord)}.`));
  $('explain').className='explain';
  $('explain').innerHTML= ok ? `<p><b>${esc(Q(qz.chord.q).sym||tr('(기호 없음)','(no suffix)'))}</b> — ${esc(meaning(Q(qz.chord.q)))}</p><p>${esc(toneList(qz.chord))}</p>` : chordExplain(qz.chord, qz.map[qz.pick]);
@@ -766,7 +834,7 @@ $('opts').onclick=e=>{
  renderQuiz();
 };
 $('next').onclick=newQuestion;
-$('hear').onclick=()=> st.qtype==='rhythm' ? playBar(rq.bar) : playList(currentNotes(qz.chord), st.inst==='piano'?0:.3);
+$('hear').onclick=()=> st.qtype==='rhythm' ? playBar(rq.bar) : (st.qtype==='ear'||st.qtype==='interval') ? playEar() : playList(currentNotes(qz.chord), st.inst==='piano'?0:.3);
 
 // ---------- 박자 연습 ----------
 // 리듬은 한 박(4분음표=16분음표 4개) 단위의 '셀'을 이어 붙여 만든다. 음수는 쉼표.
@@ -952,6 +1020,7 @@ function kbHintText(){
   tr(`컴퓨터 키보드: Q W E R T Y U I O P [ ] 가 흰 건반(${nameOct(b)}~${nameOct(b+KSPAN)}), 숫자 2 3 5 6 7 9 0 = 이 검은 건반이에요. ← → 키로 옥타브를 바꿔요.`,`Computer keyboard: Q W E R T Y U I O P [ ] are white keys (${nameOct(b)} to ${nameOct(b+KSPAN)}); 2 3 5 6 7 9 0 = are black keys. Use ← → to change octave.`);
 }
 function checkChord(){
+ if(st.mode==='prog'){ progCheck(); return; }
  if(st.mode!=='learn'||!kb.held.size) return;
  const c=cur(), want=new Set(Q(c.q).iv.map(i=>(c.root+i)%12)), got=new Set([...kb.held.values()].map(m=>m%12));
  const wrong=[...got].filter(p=>!want.has(p));
@@ -961,13 +1030,15 @@ function checkChord(){
 }
 function redrawKeys(){
  if(st.mode==='rhythm') return;
- const c=st.mode==='quiz'?qz.chord:cur();
- if(st.inst==='piano'){ const keepTip=$('tip').textContent; showInstrument(c, st.mode==='quiz'&&!qz.answered); if(kb.held.size) $('tip').textContent=keepTip; }
+ if(st.mode==='stats') return;
+ if(st.mode==='quiz'&&(st.qtype==='ear'||st.qtype==='interval')){ if(eq.answered) showEar(); else $('instWrap').innerHTML=drawPiano([], '#2f6fe4'); return; }
+ const c=st.mode==='quiz'?qz.chord:st.mode==='prog'?progChord():cur();
+ if(st.inst==='piano'||st.mode==='prog'){ const keepTip=$('tip').textContent; showInstrument(c, st.mode==='quiz'&&!qz.answered); if(kb.held.size) $('tip').textContent=keepTip; }
  else $('staffWrap').innerHTML=drawStaff(c);
  kbHintText();
 }
 addEventListener('keydown',e=>{
- if(st.mode==='rhythm'||e.ctrlKey||e.metaKey||e.altKey||e.repeat) return;
+ if(st.mode==='rhythm'||st.mode==='stats'||e.ctrlKey||e.metaKey||e.altKey||e.repeat) return;
  if(e.target.closest&&e.target.closest('input,textarea,select')) return;
  if(e.code==='ArrowLeft'||e.code==='ArrowRight'){ kb.shift=Math.max(-2,Math.min(2,kb.shift+(e.code==='ArrowLeft'?-1:1))); redrawKeys(); e.preventDefault(); return; }
  if(!KMAP[e.code]) return; const i=KMAP[e.code][0];
@@ -1090,6 +1161,262 @@ $('micBtn').onclick=()=> mic.on?stopMic():startMic();
 document.addEventListener('touchmove',e=>{ if(e.touches.length>1||e.target.closest('.inst,.pad')) e.preventDefault(); },{passive:false});
 // 두 번 탭 확대는 CSS touch-action: manipulation 으로 막는다 (버튼 연타는 그대로 동작)
 
+
+// ---------- 청음: 코드 종류, 음정 ----------
+const EARLEV={triad:{ko:'메이저·마이너·dim·aug',en:'Maj, min, dim, aug',qs:['major','minor','diminished','augmented']},
+ sus:{ko:'+ sus2·sus4',en:'+ sus2, sus4',qs:['major','minor','diminished','augmented','sus2','sus4']},
+ seventh:{ko:'7화음',en:'7th chords',qs:['dominant7','major7','minor7','halfDiminished7','diminished7']}};
+const INTV=[null,
+ ['단2도','minor 2nd','반음 1개. 아주 부딪히는 소리 (영화 죠스 테마).','1 half step. Very clashing (the Jaws theme).'],
+ ['장2도','major 2nd','반음 2개. 도→레, 음계 한 걸음 (생일 축하 노래 "축하"→"합니다").','2 half steps. One scale step, like do→re ("Happy Birthday": "birth"→"day").'],
+ ['단3도','minor 3rd','반음 3개. 마이너 코드의 아래쪽, 살짝 슬픈 소리.','3 half steps. The bottom of a minor chord; a little sad.'],
+ ['장3도','major 3rd','반음 4개. 메이저 코드의 아래쪽, 밝은 소리 (도→미).','4 half steps. The bottom of a major chord; bright (do→mi).'],
+ ['완전4도','perfect 4th','반음 5개. 결혼 행진곡 첫 두 음 (솔→도).','5 half steps. "Here Comes the Bride" (sol→do).'],
+ ['증4도/감5도','tritone','반음 6개. 옥타브의 딱 절반, 불안하고 긴장된 소리.','6 half steps. Exactly half an octave; unstable and tense.'],
+ ['완전5도','perfect 5th','반음 7개. 반짝반짝 작은별 "반짝"→"반짝" (도→솔). 텅 빈 듯 단단한 소리.','7 half steps. "Twinkle, Twinkle" (do→sol). Hollow and solid.'],
+ ['단6도','minor 6th','반음 8개. 완전5도보다 반음 넓고 어두운 느낌.','8 half steps. A half step wider than a 5th; darker.'],
+ ['장6도','major 6th','반음 9개. 밝고 넓게 벌어진 소리 (도→라).','9 half steps. Bright and wide (do→la).'],
+ ['단7도','minor 7th','반음 10개. 도미넌트 7 코드의 근음과 7음 사이.','10 half steps. Root to 7th of a dominant 7 chord.'],
+ ['장7도','major 7th','반음 11개. 옥타브에서 반음 모자라 날카로운 소리.','11 half steps. A half step short of an octave; sharp.'],
+ ['옥타브','octave','반음 12개. 같은 이름의 음 (Over the Rainbow "Some-where").','12 half steps. Same note name ("Somewhere over the rainbow").'],
+];
+const ILEV={basic:{ko:'3도·4도·5도·옥타브',en:'3rds, 4th, 5th, octave',iv:[3,4,5,7,12]},
+ mid:{ko:'+ 2도·6도',en:'+ 2nds, 6ths',iv:[2,3,4,5,7,8,9,12]},
+ all:{ko:'전체',en:'All',iv:[1,2,3,4,5,6,7,8,9,10,11,12]}};
+let eq={kind:null,answered:false,right:0,total:0};
+function newEarQ(){
+ const kind=st.qtype; eq={...eq,kind,answered:false,pick:null};
+ if(kind==='ear'){
+  const qs=EARLEV[st.elev].qs; eq.ans=pickWeighted('ear',qs); eq.opts=qs;
+  eq.chord={root:Math.floor(Math.random()*12),q:eq.ans,inv:0};
+ } else {
+  const ivs=ILEV[st.ilev].iv; eq.ans=String(pickWeighted('interval',ivs.map(String))); eq.opts=ivs.map(String);
+  eq.low=55+Math.floor(Math.random()*12);
+ }
+ clearFeedback(); $('qmsg').textContent=tr('잘 듣고 골라 보세요. 스피커 버튼으로 몇 번이든 다시 들을 수 있어요.','Listen and choose. Use the speaker button as often as you like.');
+ renderQuiz(); playEar();
+}
+function earNotes(){ // 들려줄 음
+ if(eq.kind==='ear'){ const r=48+eq.chord.root+(eq.chord.root<5?12:0); return Q(eq.chord.q).iv.map(i=>r+i); }
+ const iv=+eq.ans, lo=st.idir==='down'?eq.low+iv:eq.low; return [lo, st.idir==='down'?eq.low:eq.low+iv];
+}
+function playEar(){
+ const a=audio(); if(!a) return; const t=a.currentTime+.04, n=earNotes();
+ if(eq.kind==='ear'){ n.forEach(m=>piano(m,t,1.3,.42)); n.forEach((m,i)=>piano(m,t+1.4+i*.32,.9,.45)); n.forEach(m=>piano(m,t+1.6+n.length*.32,1.6,.42)); }
+ else if(st.idir==='harm'){ n.forEach(m=>piano(m,t,1.8,.5)); }
+ else { piano(n[0],t,.9,.5); piano(n[1],t+.75,1.3,.5); }
+}
+const earLabel=o=>eq.kind==='ear'?(Q(o).sym?`${Q(o).sym} · ${nm(Q(o))}`:nm(Q(o))):tr(INTV[+o][0],INTV[+o][1]);
+function showEar(){
+ $('pics').classList.remove('hidden');
+ if(eq.kind==='ear'){ showInstrument(eq.chord,false); return; }
+ const n=earNotes().slice().sort((x,y)=>x-y);
+ $('instWrap').innerHTML=drawPiano(n.map((m,i)=>({midi:m,finger:i?'↑':'●'})),'#2f6fe4');
+ $('staffWrap').innerHTML=`<div class="ivbox"><b>${esc(tr(INTV[+eq.ans][0],INTV[+eq.ans][1]))}</b><span>${n.map(m=>FLAT[m%12]+(Math.floor(m/12)-1)).join(' → ')}</span><small>${tr(`반음 ${+eq.ans}개`,`${+eq.ans} half steps`)}</small></div>`;
+ $('tip').textContent=tr('건반을 눌러 두 음을 직접 비교해 보세요.','Tap the keys to compare the two notes yourself.');
+}
+function renderEar(){
+ if(eq.kind!==st.qtype){ eq.kind=st.qtype; eq.answered=false; eq.opts=null; }
+ const E=eq.kind==='ear';
+ $('rhyWrap').classList.add('hidden'); $('opts').classList.remove('rq');
+ document.querySelector('[aria-label="악기"]').classList.toggle('hidden', !E||!eq.answered);
+ $('qTitle').textContent=E?tr('소리만 듣고, 어떤 종류의 코드일까요?','Listen only: what kind of chord is it?'):tr('두 음 사이의 음정은?','What is the interval between the two notes?');
+ if(!eq.opts){ $('opts').innerHTML=''; setTimeout(newEarQ,0); return; }
+ if(eq.answered) showEar(); else { $('pics').classList.add('hidden'); $('tip').textContent=tr('그림 없이 소리만 들어요. 답을 고르면 건반에 보여 줘요.','Sound only. The keys appear after you answer.'); $('qmsg').textContent=tr('잘 듣고 골라 보세요. 스피커 버튼으로 몇 번이든 다시 들을 수 있어요.','Listen and choose. Use the speaker button as often as you like.'); }
+ $('sym').textContent=eq.answered?(E?symbol(eq.chord):tr(INTV[+eq.ans][0],INTV[+eq.ans][1])):'?';
+ $('sub').textContent=eq.answered?(E?`${rootName(eq.chord.root,eq.chord.q)} ${nm(Q(eq.chord.q))}`:tr(`반음 ${eq.ans}개`,`${eq.ans} half steps`)):(E?tr('귀로만 맞혀 보세요','Use your ears only'):tr('몇 도일까요?','Which interval?'));
+ $('opts').innerHTML=eq.opts.map(o=>`<button data-o="${o}" class="${eq.answered?(o===eq.ans?'ok':(o===eq.pick?'no':'')):''}">${esc(earLabel(o))}</button>`).join('');
+ $('score').textContent=`${eq.right} / ${eq.total}`;
+ if(E) chips($('qlevels'), Object.entries(EARLEV).map(([k,v])=>[k,nm(v)]), st.elev, v=>{st.elev=v; save(); newEarQ();});
+ else $('qlevels').innerHTML='', chips($('qlevels'), [...Object.entries(ILEV).map(([k,v])=>['L'+k,nm(v)])], 'L'+st.ilev, v=>{st.ilev=v.slice(1); save(); newEarQ();}),
+  $('qlevels').insertAdjacentHTML('beforeend','<div class="chips" id="idirs" style="margin-top:8px"></div>'),
+  chips($('idirs'), [['up',tr('올라가기','Ascending')],['down',tr('내려가기','Descending')],['harm',tr('동시에','Together')]], st.idir, v=>{st.idir=v; save(); newEarQ();});
+}
+function answerEar(o){
+ if(eq.answered) return;
+ eq.pick=o; eq.answered=true; eq.total++;
+ const ok=o===eq.ans; if(ok) eq.right++;
+ stat(eq.kind, eq.ans, ok);
+ const name=earLabel(eq.ans);
+ feedback(ok, ok?tr(`${name} 맞아요.`,`Yes, ${name}.`):tr(`정답은 ${name}이에요.`,`It was ${name}.`));
+ $('explain').className='explain';
+ if(eq.kind==='ear'){
+  const qa=Q(eq.ans);
+  $('explain').innerHTML= ok ? `<p><b>${esc(qa.sym||tr('(기호 없음)','(no suffix)'))}</b> — ${esc(meaning(qa))}</p><p>${esc(toneList(eq.chord))}</p>`
+   : chordExplain(eq.chord, {root:eq.chord.root,q:o,inv:0})+`<p>${esc(tr('소리 비교 팁: ','Listening tip: '))}${esc(meaning(qa))}</p>`;
+ } else {
+  const A=INTV[+eq.ans], P=INTV[+o];
+  $('explain').innerHTML=`<p><b>${esc(tr(A[0],A[1]))}</b> — ${esc(tr(A[2],A[3]))}</p>`+(ok?'':`<p>${esc(tr(`고른 ${P[0]}은(는) ${P[2]}`,`You picked ${P[1]}: ${P[3]}`))}</p><p>${esc(tr(`두 음정은 반음 ${Math.abs(+eq.ans - +o)}개 차이예요. 다시 듣기로 비교해 보세요.`,`They differ by ${Math.abs(+eq.ans - +o)} half step(s). Hear it again to compare.`))}</p>`);
+ }
+ $('qmsg').textContent='';
+ renderQuiz();
+}
+
+// ---------- 연습 기록 ----------
+const SKEY='chordcoach.stats';
+let SD={days:{},items:{}};
+try{ Object.assign(SD, JSON.parse(localStorage.getItem(SKEY)||'{}')); }catch(e){}
+const saveStats=()=>{ try{localStorage.setItem(SKEY,JSON.stringify(SD));}catch(e){} };
+const dayKey=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+function stat(kind,item,ok){
+ const d=SD.days[dayKey()]||(SD.days[dayKey()]={n:0,ok:0,k:{}}); d.n++; if(ok) d.ok++;
+ const dk=d.k[kind]||(d.k[kind]=[0,0]); dk[0]++; if(ok) dk[1]++;
+ if(kind!=='prog'){ const id=kind+':'+item, it=SD.items[id]||(SD.items[id]={n:0,ok:0,box:0,last:0});
+  it.n++; if(ok){ it.ok++; it.box=Math.min(5,it.box+1); } else it.box=0; it.t=Date.now(); }
+ saveStats();
+}
+// 많이 틀린 것, 오래 안 본 것을 더 자주 (간단한 간격 반복)
+function itemWeight(kind,item){
+ const it=SD.items[kind+':'+item]; if(!it) return st.review?2:1;
+ const miss=(it.n-it.ok+1)/(it.n+2), days=(Date.now()-(it.t||0))/864e5, due=days>=[0,1,2,4,7,14][it.box];
+ return st.review ? 0.15+miss*8+(it.box===0?3:0)+(due?1.5:0) : 1+miss*2+(it.box===0?.8:0);
+}
+function pickWeighted(kind,items){
+ const w=items.map(i=>itemWeight(kind,i)), sum=w.reduce((a,b)=>a+b,0); let r=Math.random()*sum;
+ for(let i=0;i<items.length;i++){ r-=w[i]; if(r<=0) return items[i]; } return items[items.length-1];
+}
+function streak(){
+ let n=0; const d=new Date(); if(!SD.days[dayKey(d)]) d.setDate(d.getDate()-1);
+ while(SD.days[dayKey(d)]){ n++; d.setDate(d.getDate()-1); } return n;
+}
+const KINDN={chord:['코드 퀴즈','Chord quiz'],ear:['코드 청음','Chord by ear'],interval:['음정 청음','Intervals'],rhythm:['리듬 퀴즈','Rhythm quiz'],prog:['코드 진행','Progressions']};
+function itemName(kind,item){
+ if(kind==='chord'||kind==='ear') return Q(item)?(Q(item).sym?`${Q(item).sym} · ${nm(Q(item))}`:nm(Q(item))):item;
+ if(kind==='interval') return tr(INTV[+item][0],INTV[+item][1]);
+ if(kind==='rhythm') return RLEV[item]?nm(RLEV[item]):item;
+ return item;
+}
+function renderStats(){
+ const today=SD.days[dayKey()]||{n:0,ok:0,k:{}}, pct=(o,n)=>n?Math.round(o/n*100)+'%':'—';
+ $('tip').textContent=''; $('sym').textContent=tr('기록','Progress'); $('sub').textContent=tr(`연속 ${streak()}일째 연습 중`,`${streak()}-day streak`);
+ $('stToday').innerHTML=[[tr('연속 연습','Streak'),tr(`${streak()}일`,`${streak()} d`)],[tr('오늘 푼 문제','Today'),today.n],[tr('오늘 정답률','Today\'s accuracy'),pct(today.ok,today.n)],
+  [tr('전체 문제','All time'),Object.values(SD.days).reduce((a,d)=>a+d.n,0)]].map(([k,v])=>`<div class="tile"><small>${esc(k)}</small><b>${esc(String(v))}</b></div>`).join('');
+ // 최근 14일 막대
+ const days=[]; for(let i=13;i>=0;i--){ const d=new Date(); d.setDate(d.getDate()-i); days.push([d, SD.days[dayKey(d)]]); }
+ const mx=Math.max(10,...days.map(([,x])=>x?x.n:0)), W=560, H=170, bw=W/14;
+ let g=`<svg viewBox="0 0 ${W} ${H+34}" class="bars" role="img" aria-label="${esc(tr('최근 14일 연습량','Last 14 days'))}">`;
+ days.forEach(([d,x],i)=>{ const n=x?x.n:0, okn=x?x.ok:0, h=n/mx*H, ho=okn/mx*H, X=i*bw+6;
+  g+=`<rect x="${X}" y="${H-h}" width="${bw-12}" height="${h}" rx="3" fill="#e6b8bf"><title>${n}</title></rect><rect x="${X}" y="${H-ho}" width="${bw-12}" height="${ho}" rx="3" fill="#1f9d55"/>`;
+  if(n) g+=`<text x="${X+(bw-12)/2}" y="${H-h-5}" text-anchor="middle" font-size="13" fill="currentColor">${n}</text>`;
+  g+=`<text x="${X+(bw-12)/2}" y="${H+20}" text-anchor="middle" font-size="13" fill="currentColor" opacity=".7">${d.getMonth()+1}/${d.getDate()}</text>`; });
+ $('stChart').innerHTML=g+`<line x1="0" x2="${W}" y1="${H}" y2="${H}" stroke="currentColor" opacity=".3"/></svg>`;
+ // 종류별
+ const tot={}; Object.values(SD.days).forEach(d=>Object.entries(d.k||{}).forEach(([k,[n,o]])=>{ tot[k]=tot[k]||[0,0]; tot[k][0]+=n; tot[k][1]+=o; }));
+ $('stKinds').innerHTML=Object.keys(KINDN).filter(k=>tot[k]).map(k=>`<li><b>${esc(tr(...KINDN[k]))}</b><span>${k==='prog'?tr(`코드 ${tot[k][0]}개 성공`,`${tot[k][0]} chords played`):`${tot[k][1]} / ${tot[k][0]} · ${pct(tot[k][1],tot[k][0])}`}</span></li>`).join('')||`<li>${esc(tr('아직 기록이 없어요. 퀴즈를 풀면 여기에 쌓여요.','No records yet. Answer some quiz questions to fill this in.'))}</li>`;
+ // 약점
+ const weak=Object.entries(SD.items).map(([id,it])=>{ const [k,...r]=id.split(':'); return {k,item:r.join(':'),...it,acc:it.ok/it.n}; })
+  .filter(x=>x.n>=2&&x.acc<.8&&KINDN[x.k]).sort((a,b)=>a.acc-b.acc||b.n-a.n).slice(0,8);
+ $('stWeak').innerHTML=weak.length?weak.map(x=>`<li><b>${esc(itemName(x.k,x.item))}</b><span>${esc(tr(...KINDN[x.k]))} · ${x.ok}/${x.n} (${pct(x.ok,x.n)})</span><button class="btn alt sm" data-rv="${x.k}">${esc(tr('복습','Review'))}</button></li>`).join('')
+  :`<li>${esc(tr('아직 약점이 없어요. 2번 이상 푼 문제 중 정답률 80% 미만이 여기 나와요.','No weak spots yet. Items with under 80% accuracy (after 2+ tries) appear here.'))}</li>`;
+}
+$('stWeak').onclick=e=>{ const b=e.target.closest('[data-rv]'); if(!b) return; const k=b.dataset.rv, it=weakLevelFor(k);
+ st.mode='quiz'; st.qtype=k; st.review=true; if(it) Object.assign(st,it); save(); clearFeedback(); render(); newQuestion(); scrollTo({top:0,behavior:'smooth'}); };
+// 약점 항목이 들어 있는 문제 범위로 맞춰 주기
+function weakLevelFor(k){
+ const weakItems=Object.entries(SD.items).filter(([id,it])=>id.startsWith(k+':')&&it.n>=2&&it.ok/it.n<.8).map(([id])=>id.slice(k.length+1));
+ const fit=(levels,field,key)=>{ const e=Object.entries(levels).find(([,v])=>weakItems.some(w=>v[field].map(String).includes(w))); return e?{[key]:e[0]}:null; };
+ if(k==='chord') return weakItems.some(w=>!LEVELS[st.level].qs.includes(w))?fit(LEVELS,'qs','level'):null;
+ if(k==='ear') return weakItems.some(w=>!EARLEV[st.elev].qs.includes(w))?fit(EARLEV,'qs','elev'):null;
+ if(k==='interval') return weakItems.some(w=>!ILEV[st.ilev].iv.map(String).includes(w))?fit(ILEV,'iv','ilev'):null;
+ if(k==='rhythm') return weakItems.length?{rl:weakItems[0]}:null;
+}
+let resetArm=0;
+$('stReset').onclick=()=>{ if(Date.now()-resetArm>4000){ resetArm=Date.now(); $('stReset').querySelector('span').textContent=tr('한 번 더 누르면 지워져요','Tap again to erase'); return; }
+ SD={days:{},items:{}}; saveStats(); resetArm=0; render(); };
+
+// ---------- 코드 진행 연습 ----------
+const SCALE=[0,2,4,5,7,9,11];
+const TRI=['major','minor','minor','major','major','minor','diminished'], SEV=['major7','minor7','minor7','major7','dominant7','minor7','halfDiminished7'];
+const ROM=['I','ii','iii','IV','V','vi','vii°'], ROM7=['Imaj7','ii7','iii7','IVmaj7','V7','vi7','viiø7'];
+const PKEYS=[0,7,2,9,4,5,10,3,8];
+const PRESETS=[
+ {id:'pop',ko:'팝 I–V–vi–IV',en:'Pop I–V–vi–IV',d:[[0],[4],[5],[3]]},
+ {id:'fifties',ko:'50년대 I–vi–IV–V',en:'50s I–vi–IV–V',d:[[0],[5],[3],[4]]},
+ {id:'basic',ko:'기본 I–IV–V–I',en:'Basic I–IV–V–I',d:[[0],[3],[4],[0]]},
+ {id:'sad',ko:'vi–IV–I–V',en:'vi–IV–I–V',d:[[5],[3],[0],[4]]},
+ {id:'251',ko:'재즈 ii7–V7–Imaj7',en:'Jazz ii7–V7–Imaj7',d:[[1,7],[4,7],[0,7]]},
+ {id:'turn',ko:'턴어라운드 Imaj7–vi7–ii7–V7',en:'Turnaround Imaj7–vi7–ii7–V7',d:[[0,7],[5,7],[1,7],[4,7]]},
+ {id:'canon',ko:'캐논 (8코드)',en:'Canon (8 chords)',d:[[0],[4],[5],[2],[3],[0],[3],[4]]},
+];
+let pv={chords:[],voic:[],i:0,cur:[],done:new Set(),lock:false,t0:0};
+function keyRootName(key,deg){ // 키 안에서의 음이름 (E장조의 3도 = G♯)
+ const li=(LET.indexOf(PC[key][0])+deg)%7, want=(key+SCALE[deg])%12; let d=((want-NAT[li])%12+12)%12; if(d>6) d-=12;
+ return LET[li]+({'-1':'♭','0':'','1':'♯'}[d]||'');
+}
+function voicings(c){ const q=Q(c.q), out=[];
+ for(let inv=0;inv<q.iv.length;inv++) for(const base of [48,60,72]){
+  const r=base+c.root, n=q.iv.map(i=>r+i); for(let k=0;k<inv;k++) n.push(n.shift()+12);
+  if(n[0]>=52&&n[n.length-1]<=81) out.push({inv,notes:n});
+ } return out; }
+function moveCost(a,b){ let s=0; b.forEach(n=>{ s+=Math.min(...a.map(x=>Math.abs(x-n))); }); a.forEach(n=>{ s+=Math.min(...b.map(x=>Math.abs(x-n))); }); return s; }
+function buildProg(){
+ const pre=PRESETS.find(p=>p.id===st.ppre)||PRESETS[0], key=st.pkey;
+ pv.chords=pre.d.map(([deg,sev])=>({root:(key+SCALE[deg])%12,q:(sev?SEV:TRI)[deg],inv:0,rn:keyRootName(key,deg),rom:(sev?ROM7:ROM)[deg]}));
+ pv.voic=[]; let prev=null;
+ pv.chords.forEach(c=>{
+  const vs=voicings(c);
+  const best=vs.reduce((b,v)=>{ const cost=prev?moveCost(prev,v.notes):Math.abs(v.notes.reduce((x,y)=>x+y,0)/v.notes.length-66)+v.inv*5; return !b||cost<b.cost?{...v,cost}:b; },null);
+  c.inv=best.inv; pv.voic.push(best.notes); prev=best.notes;
+ });
+ pv.i=0; pv.done=new Set(); pv.lock=false; pv.t0=0; pv.msg=''; setProgCur();
+}
+function setProgCur(){ const c=pv.chords[pv.i], n=pv.voic[pv.i], q=Q(c.q);
+ const f=PIANO.defaults[`${n.length}/${c.inv}`].right; pv.cur=n.map((m,i)=>({midi:m,finger:f[i]})); }
+const progChord=()=>pv.chords[pv.i];
+function moveText(){
+ if(pv.i===0) return tr('첫 코드예요. 기본 자리에서 시작해요.','First chord: start here.');
+ const a=pv.voic[pv.i-1], b=pv.voic[pv.i], pc=progChord(), prevC=pv.chords[pv.i-1];
+ const keep=b.filter(n=>a.includes(n)), move=b.filter(n=>!a.includes(n)), from=a.filter(n=>!b.includes(n));
+ const nm2=(c,m)=>spellOf(c,m).replace(/-?\d+$/,'');
+ move.sort((x,y)=>x-y); from.sort((x,y)=>x-y);
+ const parts=move.map((n,k)=>{ const f=move.length===from.length?from[k]:from.reduce((x,y)=>Math.abs(y-n)<Math.abs(x-n)?y:x,from[0]); if(f==null) return tr(`${nm2(pc,n)} 추가`,`add ${nm2(pc,n)}`); const d=n-f;
+  return `${nm2(prevC,f)}→${nm2(pc,n)} (${tr(d>0?`위로 반음 ${d}개`:`아래로 반음 ${-d}개`,d>0?`up ${d} half step${d>1?'s':''}`:`down ${-d} half step${d<-1?'s':''}`)})`; });
+ return (keep.length?tr('그대로: ','Stay: ')+keep.map(n=>nm2(pc,n)).join(', ')+'<br>':'')+(parts.length?tr('움직임: ','Move: ')+parts.join(', '):'');
+}
+function renderProg(){
+ if(!pv.chords.length) buildProg();
+ const c=progChord(), q=Q(c.q), nx=pv.chords[(pv.i+1)%pv.chords.length];
+ chips($('pKeys'), PKEYS.map(k=>[k,tr(`${PC[k]} 장조`,`${PC[k]} major`)]), st.pkey, v=>{ st.pkey=+v; save(); buildProg(); render(); });
+ chips($('pPresets'), PRESETS.map(p=>[p.id,nm(p)]), st.ppre, v=>{ st.ppre=v; save(); buildProg(); render(); });
+ $('pSeq').innerHTML=pv.chords.map((ch,i)=>`<li class="${i===pv.i?'now':''} ${pv.done.has(i)?'done':''}"><small>${esc(ch.rom)}</small><b>${esc(symbol(ch))}</b></li>`).join('');
+ $('sym').textContent=symbol(c);
+ $('sub').textContent=`${c.rom} · ${tr('다음','next')}: ${symbol(nx)}`;
+ $('meaning').innerHTML='';
+ showInstrument(c,false);
+ $('tip').textContent=tr('건반이나 컴퓨터 키보드, 마이크로 이 코드를 치면 다음 코드로 넘어가요.','Play this chord on the keys, computer keyboard or mic to move on.');
+ $('pTitle').textContent=tr(`${pv.i+1}/${pv.chords.length} · ${symbol(c)} (${c.rom}) 오른손`,`${pv.i+1}/${pv.chords.length} · ${symbol(c)} (${c.rom}) right hand`);
+ $('pMove').innerHTML=moveText();
+ $('pRows').innerHTML=pv.cur.map(k=>`<li><span class="dot" style="background:#2f6fe4">${k.finger}</span><b>${esc(spellOf(c,k.midi))}</b><span>${tr(['','엄지','검지','중지','약지','새끼'][k.finger],['','thumb','index','middle','ring','pinky'][k.finger])}</span></li>`).join('');
+ $('pMsg').textContent=pv.msg||tr('왼손으로 근음을 함께 쳐도 괜찮아요.','You can add the root in your left hand too.');
+}
+function progCheck(){
+ if(pv.lock||!kb.held.size) return;
+ const c=progChord(), want=new Set(Q(c.q).iv.map(i=>(c.root+i)%12)), got=new Set([...kb.held.values()].map(m=>m%12));
+ const wrong=[...got].filter(p=>!want.has(p));
+ if(wrong.length){ $('tip').textContent=tr(`${wrong.map(p=>FLAT[p]).join(', ')}: ${symbol(c)}에 없는 음이에요.`,`${wrong.map(p=>FLAT[p]).join(', ')}: not in ${symbol(c)}.`); return; }
+ if(got.size<want.size){ $('tip').textContent=tr(`좋아요. ${want.size-got.size}음 더.`,`Good. ${want.size-got.size} more.`); return; }
+ if(!pv.t0) pv.t0=Date.now();
+ pv.lock=true; pv.done.add(pv.i); stat('prog', symbol(c), true);
+ const a=audio(); if(a) bell(96,a.currentTime+.02,.35);
+ $('tip').textContent=tr(`좋아요! ${symbol(c)}`,`Nice! ${symbol(c)}`);
+ setTimeout(()=>{
+  if(pv.i===pv.chords.length-1){
+   const sec=((Date.now()-pv.t0)/1000).toFixed(1);
+   pv.msg=tr(`한 바퀴 완료! ${sec}초 걸렸어요. 다시 처음부터 시작해요.`,`Round complete in ${sec}s. Starting again.`);
+   dingdong(); pv.i=0; pv.done=new Set(); pv.t0=0;
+  } else { pv.i++; if(pv.i===1) pv.msg=''; }
+  setProgCur(); pv.lock=false; kb.held.forEach((v,k)=>{ if(k.startsWith('mic')) kb.held.delete(k); }); render();
+ },450);
+}
+function playProg(){
+ const a=audio(); if(!a) return; const beat=60/st.bpm*2, t=a.currentTime+.05;
+ pv.voic.forEach((n,i)=>{ n.forEach(m=>piano(m,t+i*beat,beat*1.1,.45)); piano(pv.chords[i].root+36,t+i*beat,beat*1.1,.4); });
+}
+$('pHearAll').onclick=playProg;
+$('pHear').onclick=()=>{ const a=audio(); if(!a) return; pv.voic[pv.i].forEach(m=>piano(m,a.currentTime+.03,1.6)); };
+$('pSkip').onclick=()=>{ pv.i=(pv.i+1)%pv.chords.length; setProgCur(); render(); };
+$('pRestart').onclick=()=>{ buildProg(); render(); };
+
 // ---------- 화면 꺼짐 방지 (Wake Lock) ----------
 // 앱을 쓰는 동안 화면이 꺼지지 않게 한다. 다른 앱으로 갔다 오면 브라우저가 풀어 버리므로 다시 요청한다.
 let wake=null;
@@ -1105,7 +1432,7 @@ keepAwake();
 // ---------- 이벤트 ----------
 document.querySelectorAll('[data-lang]').forEach(b=>b.onclick=()=>{st.lang=b.dataset.lang; save(); render(); if(rz.results) grade();});
 document.querySelectorAll('[data-inst]').forEach(b=>b.onclick=()=>{st.inst=b.dataset.inst; update();});
-document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{st.mode=b.dataset.mode; save(); if(st.mode!=='rhythm'){stopMetro(); stopRhythm();} if(st.mode==='quiz'&&qz.total===0&&!qz.answered) qz.chord=null; render();});
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{st.mode=b.dataset.mode; save(); if(st.mode==='prog'){ st.inst='piano'; buildProg(); } if(st.mode!=='rhythm'){stopMetro(); stopRhythm();} if(st.mode==='quiz'&&qz.total===0&&!qz.answered) qz.chord=null; render();});
 $('playTogether').onclick=()=>playList(currentNotes(cur()),0);
 $('playArp').onclick=()=>playList(currentNotes(cur()), st.inst==='piano'?.28:.33);
 // 화면 건반·지판: 누르면 소리, 누른 채 미끄러지면(글리산도) 지나가는 건반마다 소리.
