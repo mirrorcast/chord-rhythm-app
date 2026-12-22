@@ -103,6 +103,8 @@ h2:first-child{margin-top:0}
 @media(prefers-reduced-motion:reduce){.toast{animation:none;opacity:0}}
 .score{font-size:40px;font-weight:700;line-height:1}
 .hidden{display:none!important}
+.count{font-size:22px;font-weight:700;letter-spacing:.02em;margin:10px 0 4px}.count i{font-style:normal;color:var(--mute);font-weight:400}.count .on{color:var(--red)}
+.stars{font-size:28px;letter-spacing:4px;color:#e0a100}
 .pics.wide{grid-template-columns:minmax(0,1fr)!important}
 .pics.wide .staff svg{max-width:900px;max-height:190px}
 .custom{margin:4px 0 8px}.custom label{display:block;font-size:15px;color:var(--mute);margin-bottom:6px}
@@ -360,6 +362,7 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
      <button class="btn alt" id="rNew" data-en="New rhythm">새 리듬</button>
     </div>
     <p class="note" id="rMsg">한 마디 예비 박을 들은 뒤, 악보 리듬대로 패드를 누르세요. 컴퓨터에서는 스페이스바나 Tab 키도 돼요.</p>
+    <p class="count" id="rCount"></p>
     <div class="tally" id="rTally"></div>
     <h2 data-en="Rhythm level">리듬 난이도</h2><div class="chips" id="rLevels"></div>
    </section>
@@ -946,7 +949,13 @@ const RLEV={
  sixteenthRest:{ko:'16분음표+쉼표',en:'Sixteenths + rests',cells:[[1,1,1,1],[2,1,1],[1,1,2],[-1,1,1,1],[-2,1,1],[2,-1,1],[1,-1,1,1],[1,1,-2],[-1,1,2],[-4],[-2,2]]},
 };
 let rz={bar:null, playing:false, mode:null, taps:[], t0:0, results:null, raf:0};
-function newBar(){ rz.bar=genBar(); rz.results=null; $('rTally').innerHTML=''; }
+function newBar(){ rz.bar=genBar(); rz.results=null; rz.heard=false; $('rTally').innerHTML=''; }
+// 소리 내어 세는 법: 1 e & a (16분), 1 & (8분). 쉼표는 괄호, 지금 칠 음은 빨강
+function countHTML(cur){
+ const syl=['','e','&','a'], fine=st.rl.startsWith('sixteenth');
+ return events().map((e,i)=>{ const b=Math.floor(e.t/4)+1, k=e.t%4, w=k===0?String(b):fine?syl[k]:(k===2?'&':syl[k]);
+  return e.rest?`<i>(${w})</i>`:`<span class="${i===cur?'on':''}">${w}</span>`; }).join(' ');
+}
 function genBar(){
  const cells=RLEV[st.rl].cells, total=st.ts*4; let bar;
  for(let tries=0;tries<50;tries++){
@@ -1029,6 +1038,7 @@ function clap(t){
  og.gain.setValueAtTime(.3,t); og.gain.exponentialRampToValueAtTime(.0001,t+.12); o.start(t); o.stop(t+.13);
 }
 const sixteenth=()=>60/st.bpm/4;
+function slowDown(){ const v=Math.max(50, st.bpm-10); if(v<st.bpm){ st.bpm=v; save(); $('bpm').value=v; $('bpmVal').textContent=v; } rz.heard=false; }
 function stopRhythm(){ rz.playing=false; rz.mode=null; cancelAnimationFrame(rz.raf); $('pad').disabled=true; $('pad').textContent=tr('따라 치기를 누르면 시작해요','Press Tap along to start'); }
 function runBar(mode){
  const a=audio(); if(!a) return; stopMetro(); if(rz.playing) stopRhythm();
@@ -1046,7 +1056,9 @@ function runBar(mode){
   if(mode==='tap'&&now<start){ const n=Math.floor((now-t0)/beat)+1; $('pad').textContent=tr('예비 박 ','Count-in ')+Math.max(1,n); }
   const x=now<start?null:Math.min(total,(now-start)/u);
   $('rhyWrap').innerHTML=drawRhythm(x);
-  if(now>end+.35){ rz.playing=false; if(mode==='tap') grade(); else render(); $('pad').disabled=true; $('pad').textContent=tr('따라 치기를 누르면 시작해요','Press Tap along to start'); return; }
+  if(x!=null){ const ev=events(); let ci=-1; ev.forEach((e,i)=>{ if(e.t<=x) ci=i; }); $('rCount').innerHTML=countHTML(ci); }
+  if(now>end+.35){ rz.playing=false; if(mode==='listen'){ rz.heard=true; if(rz.thenTap){ rz.thenTap=false; render(); setTimeout(()=>runBar('tap'),400); return; } }
+   if(mode==='tap') grade(); else render(); $('pad').disabled=true; $('pad').textContent=tr('따라 치기를 누르면 시작해요','Press Tap along to start'); return; }
   rz.raf=requestAnimationFrame(tick);
  };
  tick();
@@ -1055,6 +1067,10 @@ function tap(){
  if(!rz.playing||rz.mode!=='tap') return;
  const a=audio(); const lat=(a.outputLatency||0)+(a.baseLatency||0);
  rz.taps.push(a.currentTime-lat-rz.t0);
+ { const now=a.currentTime-lat-rz.t0, u=sixteenth(), due=events().filter(e=>!e.rest&&e.t*u<=now+.2).length, made=rz.taps.filter(t=>t>-0.25).length;
+   if(made>due+2){ stopRhythm(); buzzer(); stat('rhythmTap', st.rl, false); slowDown();
+    $('rMsg').textContent=tr('멈춰요! 악보에 있는 음보다 훨씬 많이 눌렀어요. 마구 두드리면 점수가 없어요. 아래 글자를 소리 내어 세면서, 빨간 글자일 때만 눌러 보세요.','Stop! That was far more taps than notes. Mashing scores nothing. Count the syllables below out loud and tap only on the red ones.');
+    $('rTally').innerHTML=`<span class="stars">☆☆☆</span>`; return; } }
  clap(a.currentTime);
  const p=$('pad'); p.classList.add('hit'); setTimeout(()=>p.classList.remove('hit'),90);
 }
@@ -1072,9 +1088,19 @@ function grade(){
  });
  rz.results=res;
  $('rhyWrap').innerHTML=drawRhythm(null);
- const n=res.length;
+ const n=res.length, extra=taps.length, score=Math.max(0,(good+near*.5-extra)/n), stars=score>=.95?3:score>=.75?2:score>=.5?1:0;
+ stat('rhythmTap', st.rl, stars>=2);
+ rz.streak=stars===3?(rz.streak||0)+1:0;
  $('rTally').innerHTML=`<span><b>${good}</b> ${tr('정확','on time')}</span><span><b>${near}</b> ${tr('빠름·느림','early/late')}</span><span><b>${miss}</b> ${tr('놓침','missed')}</span><span><b>${taps.length}</b> ${tr('남는 탭','extra taps')}</span>`;
- $('rMsg').textContent= good===n&&taps.length===0 ? tr('완벽해요! 새 리듬에 도전하거나 빠르기를 올려 보세요.','Perfect! Try a new rhythm or a faster tempo.') : tr('박자를 소리 내어 세면서 다시 해 보세요. 들어 보기로 먼저 확인해도 좋아요.','Count the beats out loud and try again. Listen first if it helps.');
+ $('rTally').innerHTML=`<span class="stars">${'★'.repeat(stars)}${'☆'.repeat(3-stars)}</span>`+$('rTally').innerHTML;
+ let msg;
+ if(extra>=Math.max(2,n*.5)){ msg=tr(`남는 탭이 ${extra}번이라 점수가 깎였어요. 악보에 있는 음만 쳐야 해요.`,`${extra} extra taps cost you points. Tap only the written notes.`); slowDown(); }
+ else if(stars===3){ msg=tr('완벽해요!','Perfect!');
+  if(rz.streak>=2){ rz.streak=0; const up=Math.min(st.bpm+8, 140); if(up>st.bpm){ st.bpm=up; save(); msg+=tr(` 두 번 연속 성공해서 빠르기를 ${up}로 올렸어요.`,` Two in a row, so the tempo went up to ${up}.`); } else msg+=tr(' 새 리듬에 도전해 보세요.',' Try a new rhythm.'); }
+  else msg+=tr(' 한 번 더 성공하면 조금 빨라져요.',' One more and the tempo goes up a little.'); }
+ else if(stars===0){ msg=tr('아직 어려워요. 빠르기를 낮췄으니 소리 내어 세면서 다시 해 봐요.','Still tricky. The tempo is slower now; count out loud and try again.'); slowDown(); }
+ else msg=tr('거의 다 왔어요. 아래 글자를 소리 내어 세면서 다시 해 보세요.','Almost. Count the syllables below out loud and try again.');
+ $('rMsg').textContent=msg; $('rCount').innerHTML=countHTML(-1);
 }
 // 메트로놈 (미리 예약하는 방식이라 화면이 바빠도 박이 밀리지 않음)
 let mt={on:false,next:0,beat:0,timer:0,raf:0,marks:[]};
@@ -1098,7 +1124,7 @@ function renderRhythm(){
  $('sym').innerHTML=`<span class="mus">\u2669</span> = ${st.bpm}`;
  $('sub').textContent=`${st.ts}/4 ${tr('박자','time')} · ${nm(RLEV[st.rl])}`;
  $('tip').textContent=tr('빨간 선이 지금 연주 위치예요. 숫자는 박 번호예요.','The red line shows where the music is. Numbers are beats.');
- if(!rz.playing) $('rhyWrap').innerHTML=drawRhythm(null);
+ if(!rz.playing){ $('rhyWrap').innerHTML=drawRhythm(null); $('rCount').innerHTML=countHTML(-1); }
  $('bpm').value=st.bpm; $('bpmVal').textContent=st.bpm;
  chips($('bpmSteps'), [[60,tr('60 느리게','60 slow')],[80,tr('80 보통','80 medium')],[100,'100'],[120,tr('120 빠르게','120 fast')]], st.bpm, v=>{st.bpm=+v; save(); render();});
  chips($('tsChips'), [[2,'2/4'],[3,'3/4'],[4,'4/4']], st.ts, v=>{ st.ts=+v; save(); stopRhythm(); const was=mt.on; stopMetro(); newBar(); render(); if(was) startMetro(); });
@@ -1109,7 +1135,7 @@ $('bpm').addEventListener('input',e=>{ st.bpm=+e.target.value; $('bpmVal').textC
 $('bpm').addEventListener('change',()=>{ save(); render(); });
 $('metro').onclick=()=> mt.on?stopMetro():startMetro();
 $('rListen').onclick=()=>runBar('listen');
-$('rTry').onclick=()=>runBar('tap');
+$('rTry').onclick=()=>{ if(!rz.heard){ rz.thenTap=true; runBar('listen'); $('rMsg').textContent=tr('먼저 한 번 들어 봐요. 아래 글자를 따라 소리 내어 세어 보세요. 끝나면 바로 따라 치기가 시작돼요.','Listen once first, counting the syllables below out loud. Tap-along starts right after.'); } else runBar('tap'); };
 $('rNew').onclick=()=>{ stopRhythm(); newBar(); render(); };
 $('pad').addEventListener('pointerdown',e=>{ e.preventDefault(); tap(); });
 addEventListener('keydown',e=>{ if(st.mode==='rhythm'&&(e.code==='Space'||e.key===' '||e.key==='Tab')&&rz.mode==='tap'){ e.preventDefault(); if(!e.repeat) tap(); } });
@@ -1389,11 +1415,11 @@ function streak(){
  let n=0; const d=new Date(); if(!SD.days[dayKey(d)]) d.setDate(d.getDate()-1);
  while(SD.days[dayKey(d)]){ n++; d.setDate(d.getDate()-1); } return n;
 }
-const KINDN={scale:['스케일','Scales'],accomp:['반주 패턴','Accompaniment'],chord:['코드 퀴즈','Chord quiz'],ear:['코드 청음','Chord by ear'],interval:['음정 청음','Intervals'],rhythm:['리듬 퀴즈','Rhythm quiz'],prog:['코드 진행','Progressions']};
+const KINDN={rhythmTap:['리듬 따라 치기','Rhythm tap-along'],scale:['스케일','Scales'],accomp:['반주 패턴','Accompaniment'],chord:['코드 퀴즈','Chord quiz'],ear:['코드 청음','Chord by ear'],interval:['음정 청음','Intervals'],rhythm:['리듬 퀴즈','Rhythm quiz'],prog:['코드 진행','Progressions']};
 function itemName(kind,item){
  if(kind==='chord'||kind==='ear') return Q(item)?(Q(item).sym?`${Q(item).sym} · ${nm(Q(item))}`:nm(Q(item))):item;
  if(kind==='interval') return tr(INTV[+item][0],INTV[+item][1]);
- if(kind==='rhythm') return RLEV[item]?nm(RLEV[item]):item;
+ if(kind==='rhythm'||kind==='rhythmTap') return RLEV[item]?nm(RLEV[item]):item;
  if(kind==='accomp'){ const P=APAT.find(p=>p.id===item); return P?nm(P):item; }
  if(kind==='scale'){ const k=parseInt(item), t=item.replace(/^\d+/,''); return `${tonicName(k,t!=='major')} ${t==='major'?tr('장음계','major'):t==='natural'?tr('자연단음계','natural minor'):tr('화성단음계','harmonic minor')}`; }
  return item;
@@ -1422,6 +1448,7 @@ function renderStats(){
   :`<li>${esc(tr('아직 약점이 없어요. 2번 이상 푼 문제 중 정답률 80% 미만이 여기 나와요.','No weak spots yet. Items with under 80% accuracy (after 2+ tries) appear here.'))}</li>`;
 }
 $('stWeak').onclick=e=>{ const b=e.target.closest('[data-rv]'); if(!b) return; const k=b.dataset.rv, it=weakLevelFor(k);
+ if(k==='rhythmTap'){ st.mode='rhythm'; st.rl=b.dataset.item||st.rl; save(); stopRhythm(); newBar(); render(); scrollTo({top:0,behavior:'smooth'}); return; }
  if(k==='scale'||k==='accomp'){ const id=b.dataset.item||''; if(k==='scale'){ st.mode='theory'; st.tsub='scale'; st.tkey=parseInt(id)||0; st.stype=id.replace(/^\d+/,'')||'major'; scaleReset(); } else { st.mode='prog'; st.psub='accomp'; st.apat=id||'block'; st.inst='piano'; buildProg(); } save(); render(); scrollTo({top:0,behavior:'smooth'}); return; }
  st.mode='quiz'; st.qtype=k; st.review=true; if(it) Object.assign(st,it); save(); clearFeedback(); render(); newQuestion(); scrollTo({top:0,behavior:'smooth'}); };
 // 약점 항목이 들어 있는 문제 범위로 맞춰 주기
