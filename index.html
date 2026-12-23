@@ -311,7 +311,7 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
     <div id="pAccBox" class="hidden">
      <h2 data-en="Pattern">패턴</h2><div class="chips" id="aPats"></div>
      <h2 data-en="Tempo">빠르기</h2>
-     <div class="range"><span class="bpm" id="aBpm">80</span><input type="range" id="aBpmR" min="40" max="160" step="2" aria-label="BPM"></div>
+     <div class="range"><span class="bpm" id="aBpm">80</span><input type="range" id="aBpmR" min="60" max="150" step="2" aria-label="BPM"></div>
      <div class="actions">
       <button class="btn" id="aListen"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span data-en="Listen">들어 보기</span></button>
       <button class="btn alt" id="aPlay"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z" fill="currentColor"/></svg><span data-en="Play along (graded)">따라 치기 (채점)</span></button>
@@ -370,7 +370,7 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
    </section>
    <section class="card">
     <h2 data-en="Metronome">메트로놈</h2>
-    <div class="range"><span class="bpm" id="bpmVal">80</span><input type="range" id="bpm" min="40" max="200" step="1" aria-label="빠르기(BPM)"></div>
+    <div class="range"><span class="bpm" id="bpmVal">80</span><input type="range" id="bpm" min="60" max="150" step="1" aria-label="빠르기(BPM)"></div>
     <div class="chips" id="bpmSteps"></div>
     <h2 data-en="Time signature">박자표</h2><div class="chips" id="tsChips"></div>
     <div class="beats" id="beats"></div>
@@ -513,6 +513,7 @@ function playList(list, gap){
 const KEY='chordcoach.v1';
 let st={inst:'piano',mode:'learn',root:0,q:'major',inv:0,hand:'right',level:'basic',bpm:80,ts:4,rl:'quarter',qtype:'chord',pkey:0,ppre:'pop',elev:'triad',ilev:'basic',idir:'up',review:false,tsub:'dia',tkey:0,tmin:false,t7:false,stype:'major',shand:'right',psub:'play',pcustom:'C Am F G',apat:'block',sound:'sample',micSens:5,lang:(navigator.language||'ko').startsWith('ko')?'ko':'en'};
 try{ Object.assign(st, JSON.parse(localStorage.getItem(KEY)||'{}')); }catch(e){}
+st.bpm=Math.min(150,Math.max(60,+st.bpm||80));
 let mic={on:false,failed:false,stream:null,an:null,buf:null,timer:0,hist:[]};
 let qz={chord:null,opts:[],answered:false,right:0,total:0};
 let rq={bar:null,opts:[],ans:0,answered:false,pick:-1,right:0,total:0};
@@ -1053,7 +1054,7 @@ function clap(t){
  og.gain.setValueAtTime(.3,t); og.gain.exponentialRampToValueAtTime(.0001,t+.12); o.start(t); o.stop(t+.13);
 }
 const sixteenth=()=>60/st.bpm/4;
-function slowDown(){ const v=Math.max(50, st.bpm-10); if(v<st.bpm){ st.bpm=v; save(); $('bpm').value=v; $('bpmVal').textContent=v; } rz.heard=false; }
+function slowDown(){ const v=Math.max(60, st.bpm-10); if(v<st.bpm){ st.bpm=v; save(); $('bpm').value=v; $('bpmVal').textContent=v; } rz.heard=false; }
 function stopRhythm(){ release(); $('rCount').classList.remove('hidden'); rz.playing=false; rz.mode=null; cancelAnimationFrame(rz.raf); $('pad').disabled=true; $('pad').textContent=tr('따라 치기를 누르면 시작해요','Press Tap along to start'); }
 function runBar(mode){
  const a=audio(); if(!a) return; stopMetro(); if(rz.playing) stopRhythm();
@@ -1116,7 +1117,7 @@ function grade(){
  let msg;
  if(extra>=Math.max(2,n*.5)){ msg=tr(`남는 탭이 ${extra}번이라 점수가 깎였어요. 악보에 있는 음만 쳐야 해요.`,`${extra} extra taps cost you points. Tap only the written notes.`); slowDown(); }
  else if(stars===3){ msg=tr('완벽해요!','Perfect!');
-  if(rz.streak>=2){ rz.streak=0; const up=Math.min(st.bpm+8, 140); if(up>st.bpm){ st.bpm=up; save(); msg+=tr(` 두 번 연속 성공해서 빠르기를 ${up}로 올렸어요.`,` Two in a row, so the tempo went up to ${up}.`); } else msg+=tr(' 새 리듬에 도전해 보세요.',' Try a new rhythm.'); }
+  if(rz.streak>=2){ rz.streak=0; const up=Math.min(st.bpm+8, 150); if(up>st.bpm){ st.bpm=up; save(); msg+=tr(` 두 번 연속 성공해서 빠르기를 ${up}로 올렸어요.`,` Two in a row, so the tempo went up to ${up}.`); } else msg+=tr(' 새 리듬에 도전해 보세요.',' Try a new rhythm.'); }
   else msg+=tr(' 한 번 더 성공하면 조금 빨라져요.',' One more and the tempo goes up a little.'); }
  else if(stars===0){ msg=tr('아직 어려워요. 빠르기를 낮췄으니 소리 내어 세면서 다시 해 봐요.','Still tricky. The tempo is slower now; count out loud and try again.'); slowDown(); }
  else msg=tr('거의 다 왔어요. 아래 글자를 소리 내어 세면서 다시 해 보세요.','Almost. Count the syllables below out loud and try again.');
@@ -1147,7 +1148,7 @@ function renderRhythm(){
  $('tip').textContent=tr('빨간 선이 지금 연주 위치예요. 숫자는 박 번호예요.','The red line shows where the music is. Numbers are beats.');
  if(!rz.playing){ $('rhyWrap').innerHTML=drawRhythm(null); $('rCount').innerHTML=countHTML(-1); }
  $('bpm').value=st.bpm; $('bpmVal').textContent=st.bpm;
- chips($('bpmSteps'), [[60,tr('60 느리게','60 slow')],[80,tr('80 보통','80 medium')],[100,'100'],[120,tr('120 빠르게','120 fast')]], st.bpm, v=>{st.bpm=+v; save(); render();});
+ chips($('bpmSteps'), [[60,tr('60 느리게','60 slow')],[80,tr('80 보통','80 medium')],[100,'100'],[120,'120'],[150,tr('150 빠르게','150 fast')]], st.bpm, v=>{st.bpm=+v; save(); render();});
  chips($('tsChips'), [[2,'2/4'],[3,'3/4'],[4,'4/4']], st.ts, v=>{ st.ts=+v; save(); stopRhythm(); const was=mt.on; stopMetro(); newBar(); render(); if(was) startMetro(); });
  chips($('rLevels'), Object.entries(RLEV).map(([k,v])=>[k,nm(v)]), st.rl, v=>{ st.rl=v; save(); stopRhythm(); newBar(); render(); });
  drawBeats(-1);
