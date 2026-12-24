@@ -183,6 +183,40 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .tally{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;font-size:16px}
 .tally b{font-size:24px}
 @media(prefers-reduced-motion:reduce){.pad{transition:none}}
+/* 가로 화면: 건반·악보를 위에 고정하고 낮게, 아래 설정만 스크롤 */
+#pinBtn{display:none;background:transparent;border:1px solid #47434f;border-radius:999px;color:inherit;min-height:44px;padding:0 14px}
+#pinBtn[aria-pressed=true]{background:#f2f0ea;color:#141217;font-weight:600}
+@media (orientation:landscape) and (min-width:700px) and (max-height:1000px){
+ #pinBtn{display:inline-block}
+ body.pin header.band{position:sticky;top:0;z-index:30;box-shadow:0 6px 18px rgba(0,0,0,.35)}
+ header{padding-top:8px}
+ header .wrap{position:relative}
+ h1{display:none}
+ header .top{position:absolute;top:0;right:0;z-index:2}
+ .name{padding-right:400px;min-height:44px;align-items:center}
+ .top{gap:8px}
+ .seg button{min-height:40px;padding:0 12px}
+ .hero{padding-block:6px 10px;gap:4px}
+ .sym{font-size:38px}
+ .sub{font-size:15px}
+ .pics.two{grid-template-columns:minmax(0,2.4fr) minmax(0,1fr)!important}
+ .pics{gap:10px}
+ .inst svg{max-height:30vh;width:auto;max-width:100%;margin:0 auto}
+ #kb{max-width:none}
+ #fret{min-width:0;max-height:30vh}
+ .staff{padding:2px 6px}
+ .staff svg{max-height:28vh}
+ .pics.wide .staff svg{max-height:22vh}
+ .tip{font-size:13px;line-height:1.35}
+ .mic{margin-top:4px;gap:6px 10px}
+ .mic .btn{min-height:40px;padding:0 14px}
+ #micMsg{display:none}
+ .rhy svg{max-height:30vh}
+ main{padding-top:14px}
+ .quiz .opts{grid-template-columns:repeat(4,minmax(0,1fr))}
+ .quiz .opts.rq{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .quiz .opts button{min-height:50px;font-size:18px}
+}
 </style>
 </head>
 <body>
@@ -190,7 +224,7 @@ body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
  <div class="wrap">
   <div class="top">
    <h1 data-en="Chord Fingering Coach">코드 운지 학습</h1>
-   <div class="tools"><div class="seg" role="group" aria-label="언어 / Language">
+   <div class="tools"><button id="pinBtn" aria-pressed="true" data-en="Pin keys">건반 고정</button><div class="seg" role="group" aria-label="언어 / Language">
     <button id="l-ko" data-lang="ko">한국어</button>
     <button id="l-en" data-lang="en">EN</button>
    </div>
@@ -512,7 +546,7 @@ function playList(list, gap){
 
 // ---------- 상태 ----------
 const KEY='chordcoach.v1';
-let st={inst:'piano',mode:'learn',root:0,q:'major',inv:0,hand:'right',level:'basic',bpm:80,ts:4,rl:'quarter',qtype:'chord',pkey:0,ppre:'pop',elev:'triad',ilev:'basic',idir:'up',review:false,tsub:'dia',tkey:0,tmin:false,t7:false,stype:'major',shand:'right',psub:'play',pcustom:'C Am F G',qinv:0,pqlev:'hear',apat:'block',sound:'sample',micSens:5,lang:(navigator.language||'ko').startsWith('ko')?'ko':'en'};
+let st={inst:'piano',mode:'learn',root:0,q:'major',inv:0,hand:'right',level:'basic',bpm:80,ts:4,rl:'quarter',qtype:'chord',pkey:0,ppre:'pop',elev:'triad',ilev:'basic',idir:'up',review:false,tsub:'dia',tkey:0,tmin:false,t7:false,stype:'major',shand:'right',psub:'play',pcustom:'C Am F G',pin:true,qinv:0,pqlev:'hear',apat:'block',sound:'sample',micSens:5,lang:(navigator.language||'ko').startsWith('ko')?'ko':'en'};
 try{ Object.assign(st, JSON.parse(localStorage.getItem(KEY)||'{}')); }catch(e){}
 st.bpm=Math.min(150,Math.max(60,+st.bpm||80));
 let mic={on:false,failed:false,stream:null,an:null,buf:null,timer:0,hist:[]};
@@ -701,7 +735,7 @@ function applyLang(){
  if(qz.total===0&&!qz.answered) $('qmsg').textContent=tr('소리를 듣고 그림을 보고 맞혀 보세요.','Listen, look, and pick the chord.');
 }
 function render(){
- applyLang(); pressSeg('lang', st.lang); $('staffWrap').classList.remove('hidden');
+ applyLang(); pressSeg('lang', st.lang); document.body.classList.toggle('pin', st.pin!==false); $('pinBtn').setAttribute('aria-pressed', String(st.pin!==false)); $('staffWrap').classList.remove('hidden');
  pressSeg('inst', st.inst); pressSeg('mode', st.mode); kbHintText();
  $('learn').classList.toggle('hidden', st.mode!=='learn');
  $('prog').classList.toggle('hidden', st.mode!=='prog');
@@ -2028,6 +2062,7 @@ function renderSettings(){
      :tr('브라우저 메뉴에서 "앱 설치" 또는 "홈 화면에 추가"를 누르세요. 한 번 열고 나면 인터넷이 없어도 돼요.','Use your browser menu: "Install app" or "Add to Home screen". Works offline after the first visit.'))
   : tr('홈 화면 설치는 https://mirrorcast.github.io/chord-rhythm-app/ 주소에서 할 수 있어요.','Install to the home screen from https://mirrorcast.github.io/chord-rhythm-app/');
 }
+$('pinBtn').onclick=()=>{ st.pin=st.pin===false; save(); render(); };
 $('micSens').oninput=e=>{ st.micSens=+e.target.value; $('micSensV').textContent=st.micSens; save(); };
 if('serviceWorker' in navigator && location.protocol==='https:' && location.hostname.endsWith('github.io')) navigator.serviceWorker.register('sw.js').catch(()=>{});
 
